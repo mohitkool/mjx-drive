@@ -75,12 +75,12 @@ const els = {
   kmhText: document.getElementById('kmhText'),
   driveTime: document.getElementById('driveTime'),
   headlightGlow: document.getElementById('headlightGlow'),
-  lightLed: document.getElementById('lightLed'),
+  lightImg: document.getElementById('lightImg'),
   lightLbl: document.getElementById('lightLbl'),
   eqBars: document.getElementById('eqBars'),
   musicLbl: document.getElementById('musicLbl'),
   parkLbl: document.getElementById('parkLbl'),
-  rpmSpans: Array.from(document.querySelectorAll('#rpmBar span')),
+  speedoNeedle: document.getElementById('speedoNeedle'),
   canvas: document.getElementById('roadCanvas'),
   logOutput: document.getElementById('logOutput'),
 };
@@ -243,14 +243,14 @@ document.querySelectorAll('.pill').forEach((btn) => {
 document.getElementById('lightBtn').addEventListener('click', (e) => {
   state.lightMode = (state.lightMode + 1) % 3;
   const modes = [
-    ['OFF', COMMANDS.lightOff, ''],
-    ['ON', COMMANDS.lightOn, 'on'],
-    ['FLASH', COMMANDS.lightFlash, 'flash'],
+    ['OFF', COMMANDS.lightOff, '', 'light-off.png'],
+    ['ON', COMMANDS.lightOn, 'on', 'light-on.png'],
+    ['FLASH', COMMANDS.lightFlash, 'flash', 'light-on.png'],
   ];
-  const [label, cmd, glow] = modes[state.lightMode];
+  const [label, cmd, glow, imgSrc] = modes[state.lightMode];
   e.currentTarget.classList.toggle('active', state.lightMode > 0);
   els.lightLbl.textContent = label;
-  els.lightLed.classList.toggle('on', state.lightMode > 0);
+  els.lightImg.src = imgSrc;
   els.headlightGlow.className = `headlight-glow ${glow}`.trim();
   tx(cmd);
 });
@@ -341,15 +341,11 @@ function animateCockpit(now) {
   const speedFactor = state.throttle * (0.7 + state.speedLevel * 0.65);
   state.roadOffset = (state.roadOffset + speedFactor * dt * 1.45 + 100) % 1;
 
-  const targetRpm = state.throttle !== 0 ? (3.5 + state.speedLevel * 2.1) : (state.steer !== 0 ? 2.5 : 0);
-  const targetKmh = state.throttle !== 0 ? state.speedLevel * 12 : 0;
-  state.rpm += (targetRpm - state.rpm) * Math.min(1, dt * 8);
+  const targetKmh = state.throttle !== 0 ? state.speedLevel * 12 : (state.steer !== 0 ? 6 : 0);
   state.kmh += (targetKmh - state.kmh) * Math.min(1, dt * 6);
-  const lit = Math.round(state.rpm);
-  els.rpmSpans.forEach((sp, i) => {
-    sp.className = i < lit ? (i < 4 ? 'lit-g' : i < 7 ? 'lit-y' : 'lit-r') : '';
-  });
-  els.kmhText.textContent = `${Math.round(state.kmh)} km/h`;
+  els.kmhText.textContent = `${Math.round(state.kmh)}`;
+  const needleDeg = -130 + (Math.min(38, state.kmh) / 38) * 260;
+  els.speedoNeedle.style.transform = `rotate(${needleDeg.toFixed(1)}deg)`;
 
   if (state.throttle !== 0) {
     state.driveMs += dt * 1000;

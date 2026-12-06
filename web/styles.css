@@ -54,34 +54,56 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background:
   filter: brightness(0.84) contrast(1.1) saturate(0.92) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.92));
 }
 
-/* Left Mode Pod (clear of steering wheel) */
-.left-mode-pod {
-  position: absolute; left: 10.5%; top: 53.5%; z-index: 6;
-  background: rgba(9, 13, 22, 0.88); border: 1px solid #334155; border-radius: 8px;
-  padding: 5px 7px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+/* Engraved "Dhruve Car" Metallic Badge on Passenger Dashboard */
+.dash-engraving {
+  position: absolute; left: 69.5%; top: 47.4%; z-index: 4; pointer-events: none;
+  font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 700;
+  font-size: clamp(10px, 1.25vw, 17px); letter-spacing: 2px;
+  background: linear-gradient(180deg, #f8fafc 0%, #94a3b8 48%, #475569 52%, #e2e8f0 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0,0,0,0.95)) drop-shadow(0 -1px 0 rgba(255,255,255,0.18));
+  transform: skewX(-10deg) rotate(-1deg);
 }
-.pod-lbl { font-size: 8px; font-weight: 800; letter-spacing: 1px; color: #94a3b8; }
-.speed-pills { display: flex; gap: 4px; }
-.pill {
-  width: 24px; height: 24px; border-radius: 5px; border: 1px solid #475569;
-  background: #0f172a; color: #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer;
-}
-.pill.active { background: #eab308; border-color: #fde047; color: #000; }
 
-/* Digital Gauge Overlay inside Binnacle */
-.gauge-screen {
-  position: absolute; left: 27.6%; top: 37.6%; width: 10.8%; z-index: 3;
-  background: rgba(5, 8, 15, 0.52); border-radius: 6px; padding: 2px 6px;
-  display: grid; gap: 2px;
+/* Left Dash 3-Button Mode Switch Pod PNG */
+.mode-pod-wrap {
+  position: absolute; left: 13.8%; top: 51.8%; width: 9.2%; aspect-ratio: 320 / 120; z-index: 6;
+  filter: drop-shadow(0 5px 10px rgba(0,0,0,0.9));
 }
-.rpm-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
-.rpm-bar span { height: 4px; border-radius: 2px; background: #1e293b; }
-.rpm-bar span.lit-g { background: #22c55e; box-shadow: 0 0 5px #22c55e; }
-.rpm-bar span.lit-y { background: #facc15; box-shadow: 0 0 5px #facc15; }
-.rpm-bar span.lit-r { background: #ef4444; box-shadow: 0 0 5px #ef4444; }
-.gauge-row { display: flex; justify-content: space-between; align-items: center; }
-.kmh { font-size: 11px; font-weight: 800; color: #38bdf8; font-family: monospace; }
-.gear { font-size: 15px; font-weight: 900; color: #facc15; line-height: 1; }
+.mode-pod-img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; display: block; }
+.mode-hits {
+  position: absolute; inset: 12% 7%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4%;
+}
+.mode-hit {
+  background: transparent; border: 0; border-radius: 5px; cursor: pointer; padding: 0;
+  color: transparent; position: relative; transition: transform 0.06s, box-shadow 0.12s;
+}
+.mode-hit:active { transform: scale(0.93); }
+.mode-hit.active {
+  box-shadow: inset 0 0 10px rgba(249, 115, 22, 0.85), 0 0 10px rgba(249, 115, 22, 0.55);
+  background: rgba(249, 115, 22, 0.14);
+}
+
+/* Movable Speedometer Dial + Needle PNG inside Binnacle */
+.speedo-cluster {
+  position: absolute; left: 28.1%; top: 37.8%; width: 9.6%; aspect-ratio: 1 / 1; z-index: 3;
+  pointer-events: none;
+}
+.speedo-dial, .speedo-needle {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+}
+.speedo-needle {
+  transform: rotate(-130deg);
+  transition: transform 0.08s linear;
+}
+.speedo-readout {
+  position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%);
+  display: flex; align-items: baseline; gap: 3px;
+  font-family: monospace; text-shadow: 0 0 6px rgba(0,0,0,0.95);
+}
+.speedo-readout span { font-size: clamp(9px, 1vw, 14px); font-weight: 900; color: #38bdf8; }
+.speedo-readout small { font-size: 7px; color: #94a3b8; }
+.speedo-readout b { font-size: clamp(9px, 1vw, 14px); font-weight: 900; color: #facc15; margin-left: 3px; }
 
 /* Independent Rotating Photorealistic Steering Wheel aligned on column hub */
 .wheel-wrap {
@@ -104,7 +126,22 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background:
 .wheel-horn:hover { border-color: rgba(250, 204, 21, 0.55); }
 .wheel-horn:active { background: rgba(250, 204, 21, 0.2); }
 
-/* Realistic CarPlay / Supercar Infotainment Head Unit */
+/* Separate Photorealistic Headlight Switch PNG on Console Dial */
+.light-switch-btn {
+  position: absolute; left: 46.8%; top: 53.8%; width: 3.6%; aspect-ratio: 1 / 1; z-index: 6;
+  padding: 0; border: 0; background: transparent; cursor: pointer;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.9));
+  transition: transform 0.08s;
+}
+.light-switch-btn:active { transform: scale(0.9); }
+.light-img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; display: block; }
+.light-tag {
+  position: absolute; left: 50%; bottom: -26%; transform: translateX(-50%);
+  font-size: 7px; font-weight: 900; color: #cbd5e1; background: rgba(2,6,23,0.8);
+  padding: 1px 4px; border-radius: 3px; pointer-events: none;
+}
+
+/* Realistic CarPlay Music & Drive Controls (Light removed) */
 .infotainment {
   position: absolute; left: 51.1%; top: 52.2%; width: 7.3%; height: 18.2%; z-index: 5;
   background: linear-gradient(160deg, rgba(14, 21, 36, 0.94), rgba(5, 9, 17, 0.96));
@@ -118,10 +155,10 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background:
 
 .info-media-card {
   background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(148, 163, 184, 0.16);
-  border-radius: 5px; padding: 3px; display: flex; flex-direction: column; gap: 3px;
+  border-radius: 5px; padding: 4px 3px; display: flex; flex-direction: column; gap: 4px;
 }
 .media-main {
-  width: 100%; border: 0; border-radius: 4px; padding: 3px 4px; cursor: pointer;
+  width: 100%; border: 0; border-radius: 4px; padding: 4px; cursor: pointer;
   background: linear-gradient(90deg, rgba(37, 99, 235, 0.35), rgba(14, 165, 233, 0.2));
   color: #f8fafc; font-size: 7px; font-weight: 800;
   display: flex; align-items: center; justify-content: center; gap: 4px;
@@ -138,19 +175,17 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background:
 .media-transport { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
 .round-btn {
   border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 999px; background: rgba(15, 23, 42, 0.85);
-  color: #e2e8f0; font-size: 7px; padding: 2px 0; cursor: pointer;
+  color: #e2e8f0; font-size: 7px; padding: 3px 0; cursor: pointer;
 }
 .round-btn:active { transform: scale(0.9); background: #1e293b; }
 
-.info-quick { display: grid; grid-template-columns: 1.4fr 1.1fr 0.7fr; gap: 2px; }
+.info-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
 .quick-btn {
   border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 4px; background: rgba(15, 23, 42, 0.9);
-  color: #e2e8f0; font-size: 6.5px; font-weight: 800; padding: 3px 1px; cursor: pointer;
+  color: #e2e8f0; font-size: 6.5px; font-weight: 800; padding: 4px 2px; cursor: pointer;
   display: flex; align-items: center; justify-content: center; gap: 2px;
 }
 .quick-btn.active { background: #0369a1; border-color: #38bdf8; color: #fff; }
-.tile-led { width: 4px; height: 4px; border-radius: 50%; background: #475569; }
-.tile-led.on { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
 
 .console-stop {
   position: absolute; left: 53.3%; top: 72.8%; width: 2.5%; aspect-ratio: 1 / 1; z-index: 6;
@@ -160,7 +195,7 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background:
 }
 .console-stop:active { transform: scale(0.9); }
 
-/* Independent Photorealistic Aluminum Pedals on Right / Co-Driver Side (NO boxes) */
+/* Independent Photorealistic Aluminum Pedals on Right / Co-Driver Side */
 .codriver-pedals {
   position: absolute; left: 61%; top: 64%; width: 20%; height: 26%; z-index: 6;
   display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end;

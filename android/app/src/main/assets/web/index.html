@@ -31,29 +31,31 @@
       <!-- Photorealistic Supercar Interior (clean footwells, transparent windows) -->
       <img src="nfs-dash.png" alt="NFS Cockpit" class="dash-img" draggable="false">
 
-      <!-- Ganpati Idol Seated on Middle Dashboard with Contact Shadow -->
+      <!-- Ganpati Idol Seated on Flat Center Dashboard -->
       <div class="ganpati-shadow"></div>
       <img src="ganpati.png" alt="Ganpati" class="ganpati-idol" draggable="false">
 
-      <!-- Left Dash Mode Pod -->
-      <div class="left-mode-pod">
-        <span class="pod-lbl">MODE</span>
-        <div class="speed-pills">
-          <button class="pill active" data-cmd="speed1" type="button">1</button>
-          <button class="pill" data-cmd="speed2" type="button">2</button>
-          <button class="pill" data-cmd="speed3" type="button">3</button>
+      <!-- Engraved "Dhruve Car" Metallic Badge on Passenger Dashboard -->
+      <div class="dash-engraving">Dhruve Car</div>
+
+      <!-- Left Dash 3-Button Mode Switch Pod PNG -->
+      <div class="mode-pod-wrap" aria-label="Speed Mode">
+        <img src="mode-pod.png" alt="Mode Pod" class="mode-pod-img" draggable="false">
+        <div class="mode-hits">
+          <button class="mode-hit pill active" data-cmd="speed1" type="button" title="Mode 1"><span>1</span></button>
+          <button class="mode-hit pill" data-cmd="speed2" type="button" title="Mode 2"><span>2</span></button>
+          <button class="mode-hit pill" data-cmd="speed3" type="button" title="Mode 3"><span>3</span></button>
         </div>
       </div>
 
-      <!-- Digital Gauge HUD inside Binnacle -->
-      <div class="gauge-screen">
-        <div class="rpm-bar" id="rpmBar">
-          <span></span><span></span><span></span><span></span><span></span>
-          <span></span><span></span><span></span><span></span><span></span>
-        </div>
-        <div class="gauge-row">
-          <span class="kmh" id="kmhText">0 km/h</span>
-          <span class="gear" id="gearIndicator">N</span>
+      <!-- Movable Speedometer Dial + Needle PNG inside Binnacle -->
+      <div class="speedo-cluster">
+        <img src="speedo-dial.png" alt="Speedometer" class="speedo-dial" draggable="false">
+        <img src="speedo-needle.png" alt="Needle" id="speedoNeedle" class="speedo-needle" draggable="false">
+        <div class="speedo-readout">
+          <span id="kmhText">0</span>
+          <small>km/h</small>
+          <b id="gearIndicator">N</b>
         </div>
       </div>
 
@@ -65,7 +67,13 @@
         <button class="wheel-horn" data-cmd="horn" type="button" title="Horn"></button>
       </div>
 
-      <!-- Realistic CarPlay / Supercar Infotainment Head Unit -->
+      <!-- Separate Photorealistic Headlight Switch PNG (OFF / ON) on Console Dial -->
+      <button id="lightBtn" class="light-switch-btn" data-cmd="lights" type="button" title="Headlights">
+        <img src="light-off.png" alt="Headlight Switch" id="lightImg" class="light-img" draggable="false">
+        <span class="light-tag" id="lightLbl">OFF</span>
+      </button>
+
+      <!-- Realistic CarPlay Music & Drive Controls (Light removed) -->
       <div class="infotainment">
         <div class="info-top">
           <span class="info-brand">CARPLAY</span>
@@ -84,12 +92,8 @@
           </div>
         </div>
         <div class="info-quick">
-          <button class="quick-btn" id="lightBtn" data-cmd="lights" type="button">
-            <span class="tile-led" id="lightLed"></span>
-            <span>💡 <b id="lightLbl">OFF</b></span>
-          </button>
-          <button class="quick-btn" id="parkBtn" data-cmd="park" type="button">🅿 <b id="parkLbl">OFF</b></button>
-          <button class="quick-btn" id="swingBtn" data-cmd="swing" type="button">🌊</button>
+          <button class="quick-btn" id="parkBtn" data-cmd="park" type="button">🅿 PARK <b id="parkLbl">OFF</b></button>
+          <button class="quick-btn" id="swingBtn" data-cmd="swing" type="button">🌊 SWING</button>
         </div>
       </div>
 
