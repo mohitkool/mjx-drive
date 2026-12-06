@@ -303,32 +303,21 @@ function animateCockpit(now) {
 
   const w = els.canvas.width;
   const h = els.canvas.height;
-  const horizon = h * 0.36;
+  const horizon = h * 0.28;
   const curve = (state.angle / 90) * 140;
 
-  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-  sky.addColorStop(0, '#0f172a');
-  sky.addColorStop(1, '#1e3a5f');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, horizon);
+  // Transparent canvas so the real photo windshield/track shows through
+  ctx.clearRect(0, 0, w, h);
+  if (state.throttle === 0 && state.steer === 0) {
+    requestAnimationFrame(animateCockpit);
+    return;
+  }
 
-  ctx.fillStyle = '#111827';
-  ctx.fillRect(0, horizon, w, h - horizon);
-
-  // Perspective road polygon
   const topCenter = w / 2 + curve;
   const topHalf = 48;
   const botHalf = w * 0.44;
-  ctx.fillStyle = '#1f2937';
-  ctx.beginPath();
-  ctx.moveTo(topCenter - topHalf, horizon);
-  ctx.lineTo(topCenter + topHalf, horizon);
-  ctx.lineTo(w / 2 + botHalf, h);
-  ctx.lineTo(w / 2 - botHalf, h);
-  ctx.closePath();
-  ctx.fill();
 
-  // Animated racing kerbs & center dashes
+  // Animated racing kerbs & center dashes over the windshield track
   const strips = 10;
   for (let i = 0; i < strips; i++) {
     const t0 = ((i + state.roadOffset) % strips) / strips;
@@ -340,13 +329,12 @@ function animateCockpit(now) {
     const cx0 = w / 2 + curve * (1 - p0);
     const cx1 = w / 2 + curve * (1 - p1);
     const hw0 = topHalf + p0 * (botHalf - topHalf);
-    const hw1 = topHalf + p1 * (botHalf - topHalf);
 
-    ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#f8fafc';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(239, 68, 68, 0.78)' : 'rgba(248, 250, 252, 0.78)';
     ctx.fillRect(cx0 - hw0 - 6, y0, 8 + p0 * 10, Math.max(2, y1 - y0));
     ctx.fillRect(cx0 + hw0 - 2, y0, 8 + p0 * 10, Math.max(2, y1 - y0));
 
-    ctx.fillStyle = '#facc15';
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.85)';
     const dw = 3 + p0 * 5;
     ctx.beginPath();
     ctx.moveTo(cx0 - dw, y0);

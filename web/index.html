@@ -3,17 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>mjx-driver Race Cockpit</title>
+  <title>mjx-driver Cockpit</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="cockpit-shell">
-    <!-- Top BLE Bar -->
+  <main class="cockpit-page">
     <header class="hud-bar">
       <div class="brand">
         <span class="dot" id="connDot"></span>
         <span class="title">MJX-DRIVER</span>
         <span id="statusBadge" class="badge off">Disconnected</span>
+        <span class="hud-chip" id="motionBadge">IDLE</span>
+        <span class="hud-chip" id="steerHud">0°</span>
       </div>
       <div class="hud-actions">
         <button id="connectBtn" class="btn primary" type="button">Connect Car</button>
@@ -21,91 +22,70 @@
       </div>
     </header>
 
-    <!-- Animated Windshield (moving road + steering curve) -->
-    <section class="windshield">
-      <canvas id="roadCanvas" width="900" height="220"></canvas>
+    <!-- Exact 16:9 Photo Cockpit with Live Interactive Overlays -->
+    <section class="cockpit-stage">
+      <img src="cockpit-bg.jpg" alt="Race Cockpit" class="cockpit-img" draggable="false">
+
+      <!-- Windshield Road Motion + Headlight Overlay -->
+      <canvas id="roadCanvas" width="960" height="240" class="windshield-canvas"></canvas>
       <div class="headlight-glow" id="headlightGlow"></div>
-      <div class="hud-overlay">
-        <span id="motionBadge">IDLE</span>
-        <span id="steerHud">0°</span>
-      </div>
-    </section>
 
-    <!-- Carbon Fiber Dashboard -->
-    <section class="carbon-dash">
-      <!-- Left Pod: Lights + Emergency Stop -->
-      <div class="pod left-pod">
-        <div class="pod-card">
-          <div class="pod-title">LIGHTS <span class="led" id="lightLed"></span></div>
-          <button class="toggle-btn" id="lightBtn" data-cmd="lights" type="button">OFF</button>
-        </div>
-        <button class="kill-btn" data-cmd="stop" type="button">STOP</button>
-        <button class="mini-btn" data-cmd="park" id="parkBtn" type="button">P · OFF</button>
+      <!-- Left Pod: Lights + Red Kill Stop + Park -->
+      <div class="zone left-pod">
+        <button class="dash-btn" id="lightBtn" data-cmd="lights" type="button">
+          <span class="led" id="lightLed"></span> LIGHTS: OFF
+        </button>
+        <button class="dash-btn kill" data-cmd="stop" type="button">STOP</button>
+        <button class="dash-btn mini" id="parkBtn" data-cmd="park" type="button">P · OFF</button>
       </div>
 
-      <!-- Center: Digital Cluster + Rotatable Steering Wheel -->
-      <div class="center-cockpit">
-        <div class="race-cluster">
-          <div class="rpm-bar" id="rpmBar">
-            <span></span><span></span><span></span><span></span><span></span>
-            <span></span><span></span><span></span><span></span><span></span>
-          </div>
-          <div class="cluster-row">
-            <div class="metric">
-              <div class="m-lbl">GEAR</div>
-              <div class="m-val" id="gearIndicator">N</div>
-            </div>
-            <div class="metric">
-              <div class="m-lbl">MODE</div>
-              <div class="speed-pills">
-                <button class="pill active" data-cmd="speed1" type="button">1</button>
-                <button class="pill" data-cmd="speed2" type="button">2</button>
-                <button class="pill" data-cmd="speed3" type="button">3</button>
-              </div>
-            </div>
-            <div class="metric">
-              <div class="m-lbl">DRIVE</div>
-              <div class="m-val sm" id="driveTime">00:00</div>
-            </div>
-          </div>
+      <!-- Center Digital Cluster -->
+      <div class="zone race-cluster">
+        <div class="rpm-bar" id="rpmBar">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
         </div>
-
-        <div id="wheelWrap" class="wheel-wrap" aria-label="Steering Wheel">
-          <svg id="steeringWheel" viewBox="0 0 240 240" class="wheel-svg">
-            <circle cx="120" cy="120" r="96" fill="none" stroke="#181b20" stroke-width="24" />
-            <circle cx="120" cy="120" r="96" fill="none" stroke="#2c313a" stroke-width="18" />
-            <!-- Yellow 12 o'clock racing stripe -->
-            <path d="M114 24 H126" stroke="#facc15" stroke-width="22" stroke-linecap="butt" />
-            <!-- Spokes -->
-            <path d="M28 120 H84 M156 120 H212 M120 156 V212" stroke="#1f242d" stroke-width="22" stroke-linecap="round" />
-            <circle cx="120" cy="120" r="36" fill="#0f1218" stroke="#475569" stroke-width="4" />
-            <text x="120" y="125" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="800">MJX</text>
-          </svg>
-          <button class="wheel-horn" data-cmd="horn" type="button" title="Horn">📢</button>
-        </div>
-
-        <div class="pedal-bar">
-          <button class="pedal brake" data-cmd="backward" type="button">REV ▼</button>
-          <button class="mini-btn" data-cmd="swing" id="swingBtn" type="button">SWING</button>
-          <button class="pedal gas" data-cmd="forward" type="button">GAS ▲</button>
+        <div class="cluster-row">
+          <span class="gear-val" id="gearIndicator">N</span>
+          <div class="speed-pills">
+            <button class="pill active" data-cmd="speed1" type="button">1</button>
+            <button class="pill" data-cmd="speed2" type="button">2</button>
+            <button class="pill" data-cmd="speed3" type="button">3</button>
+          </div>
+          <span class="drive-tm" id="driveTime">00:00</span>
         </div>
       </div>
 
-      <!-- Right Pod: Comms / Music + Vol Rocker -->
-      <div class="pod right-pod">
-        <div class="pod-card">
-          <div class="pod-title">MUSIC</div>
-          <button class="toggle-btn" id="musicBtn" data-cmd="music" type="button">OFF</button>
-          <div class="track-row">
-            <button class="mini-btn" data-cmd="musicPrev" type="button">⏮</button>
-            <button class="mini-btn" data-cmd="musicNext" type="button">⏭</button>
-          </div>
+      <!-- Center Rotatable Steering Wheel -->
+      <div id="wheelWrap" class="zone wheel-wrap" aria-label="Steering Wheel">
+        <svg id="steeringWheel" viewBox="0 0 240 240" class="wheel-svg">
+          <circle cx="120" cy="120" r="96" fill="none" stroke="rgba(24,27,32,0.55)" stroke-width="24" />
+          <path d="M112 24 H128" stroke="#facc15" stroke-width="22" />
+          <circle cx="120" cy="120" r="32" fill="rgba(15,18,24,0.8)" stroke="#64748b" stroke-width="3" />
+          <text x="120" y="125" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="800">MJX</text>
+        </svg>
+        <button class="wheel-horn" data-cmd="horn" type="button" title="Horn">📢</button>
+      </div>
+
+      <!-- Right Pod: Comms/Music + Vol Rocker -->
+      <div class="zone right-pod">
+        <button class="dash-btn" id="musicBtn" data-cmd="music" type="button">MUSIC: OFF</button>
+        <div class="track-row">
+          <button class="dash-btn mini" data-cmd="musicPrev" type="button">⏮</button>
+          <button class="dash-btn mini" data-cmd="musicNext" type="button">⏭</button>
         </div>
         <div class="vol-rocker">
           <button class="rocker-btn" data-cmd="volUp" type="button">+</button>
-          <div class="rocker-lbl">VOL</div>
+          <span class="rocker-lbl">VOL</span>
           <button class="rocker-btn" data-cmd="volDown" type="button">−</button>
         </div>
+      </div>
+
+      <!-- Bottom Pedals -->
+      <div class="zone pedal-bar">
+        <button class="pedal brake" data-cmd="backward" type="button">REV ▼</button>
+        <button class="dash-btn mini" id="swingBtn" data-cmd="swing" type="button">SWING</button>
+        <button class="pedal gas" data-cmd="forward" type="button">GAS ▲</button>
       </div>
     </section>
 
