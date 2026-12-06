@@ -24,12 +24,25 @@
     </header>
 
     <section class="nfs-stage">
-      <!-- Animated NFS Highway + Headlight Beams behind Windshield -->
+      <!-- Realistic Outside Road + Green Grass + Trees + Sky -->
       <canvas id="roadCanvas" width="1280" height="420" class="windshield-canvas"></canvas>
       <div class="headlight-glow" id="headlightGlow"></div>
 
       <!-- Photorealistic Supercar Interior (windshield cut out cleanly) -->
       <img src="nfs-dash.jpg" alt="NFS Cockpit" class="dash-img" draggable="false">
+
+      <!-- Ganpati Idol Seated on Dashboard -->
+      <img src="ganpati.png" alt="Ganpati" class="ganpati-idol" draggable="false">
+
+      <!-- Left Dash Mode Pod (moved away from behind steering wheel) -->
+      <div class="left-mode-pod">
+        <span class="pod-lbl">SPEED</span>
+        <div class="speed-pills">
+          <button class="pill active" data-cmd="speed1" type="button">1</button>
+          <button class="pill" data-cmd="speed2" type="button">2</button>
+          <button class="pill" data-cmd="speed3" type="button">3</button>
+        </div>
+      </div>
 
       <!-- Stationary Digital Gauge Cluster inside Binnacle -->
       <div class="gauge-screen">
@@ -38,19 +51,18 @@
           <span></span><span></span><span></span><span></span><span></span>
         </div>
         <div class="gauge-row">
-          <span class="kmh" id="kmhText">0</span>
+          <span class="kmh" id="kmhText">0 km/h</span>
           <span class="gear" id="gearIndicator">N</span>
-          <div class="speed-pills">
-            <button class="pill active" data-cmd="speed1" type="button">1</button>
-            <button class="pill" data-cmd="speed2" type="button">2</button>
-            <button class="pill" data-cmd="speed3" type="button">3</button>
-          </div>
         </div>
       </div>
 
-      <!-- Photorealistic Isolated Steering Wheel (only wheel rotates!) -->
+      <!-- Photorealistic Steering Wheel + Top/Left/Right Yellow Grip Markers -->
       <div id="wheelWrap" class="wheel-wrap" aria-label="Steering Wheel">
-        <img id="steeringWheel" src="nfs-wheel.png" alt="Steering Wheel" class="wheel-img" draggable="false">
+        <div id="steeringWheel" class="wheel-rotor">
+          <img src="nfs-wheel.png" alt="Steering Wheel" class="wheel-img" draggable="false">
+          <span class="grip-mark left"></span>
+          <span class="grip-mark right"></span>
+        </div>
         <button class="wheel-horn" data-cmd="horn" type="button" title="Horn"></button>
       </div>
 
@@ -82,9 +94,11 @@
       <!-- Console Red Engine/Stop Button -->
       <button class="console-stop" data-cmd="stop" type="button" title="Emergency Stop">STOP</button>
 
-      <!-- Footwell Metal Pedals -->
-      <button class="pedal brake" data-cmd="backward" type="button">REV</button>
-      <button class="pedal gas" data-cmd="forward" type="button">GAS</button>
+      <!-- Co-Driver / Right Side Forward & Reverse Clutch Pedals -->
+      <div class="codriver-pedals">
+        <button class="pedal brake" data-cmd="backward" type="button">REV ▼</button>
+        <button class="pedal gas" data-cmd="forward" type="button">GAS ▲</button>
+      </div>
     </section>
 
     <div class="log-drawer hidden" id="logDrawer">

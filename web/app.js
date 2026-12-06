@@ -304,7 +304,7 @@ function animateCockpit(now) {
   els.rpmSpans.forEach((sp, i) => {
     sp.className = i < lit ? (i < 4 ? 'lit-g' : i < 7 ? 'lit-y' : 'lit-r') : '';
   });
-  els.kmhText.textContent = `${Math.round(state.kmh)}`;
+  els.kmhText.textContent = `${Math.round(state.kmh)} km/h`;
 
   if (state.throttle !== 0) {
     state.driveMs += dt * 1000;
@@ -317,26 +317,48 @@ function animateCockpit(now) {
   const horizon = h * 0.45;
   const curve = (state.angle / 90) * 190;
 
+  // Bright daylight sky (dims slightly when headlights are ON)
   const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-  sky.addColorStop(0, state.lightMode > 0 ? '#040814' : '#0b1324');
-  sky.addColorStop(1, state.lightMode > 0 ? '#172554' : '#334155');
+  sky.addColorStop(0, state.lightMode > 0 ? '#1e3a8a' : '#0284c7');
+  sky.addColorStop(1, state.lightMode > 0 ? '#3b82f6' : '#bae6fd');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, horizon);
 
-  // City skyline silhouettes
-  ctx.fillStyle = '#090f1d';
-  for (let x = -40; x < w + 40; x += 38) {
-    const bh = 16 + ((x * 17) % 38);
-    ctx.fillRect(x - curve * 0.25, horizon - bh, 32, bh);
+  // Soft clouds shifting opposite steering
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+  for (let c = 0; c < 5; c++) {
+    const cx = ((c * 280 - curve * 0.35 + w * 2) % (w + 180)) - 90;
+    const cy = 36 + (c % 3) * 28;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 52, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 28, cy - 6, 36, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  ctx.fillStyle = '#070b14';
+  // Distant green hills
+  ctx.fillStyle = '#15803d';
+  ctx.beginPath();
+  ctx.moveTo(0, horizon);
+  for (let x = 0; x <= w; x += 70) {
+    const peak = Math.sin((x - curve * 0.4) * 0.012) * 20 + Math.cos(x * 0.024) * 10;
+    ctx.lineTo(x, horizon - 10 - Math.abs(peak));
+  }
+  ctx.lineTo(w, horizon);
+  ctx.closePath();
+  ctx.fill();
+
+  // Lush green grass ground
+  const grass = ctx.createLinearGradient(0, horizon, 0, h);
+  grass.addColorStop(0, '#16a34a');
+  grass.addColorStop(1, '#14532d');
+  ctx.fillStyle = grass;
   ctx.fillRect(0, horizon, w, h - horizon);
 
+  // Black asphalt road
   const topCenter = w / 2 + curve;
   const topHalf = 42;
   const botHalf = w * 0.44;
-  ctx.fillStyle = '#1e293b';
+  ctx.fillStyle = '#1f2937';
   ctx.beginPath();
   ctx.moveTo(topCenter - topHalf, horizon);
   ctx.lineTo(topCenter + topHalf, horizon);
@@ -345,6 +367,7 @@ function animateCockpit(now) {
   ctx.closePath();
   ctx.fill();
 
+  // Moving roadside green trees + red/white kerbs + yellow center dashes
   const strips = 12;
   for (let i = 0; i < strips; i++) {
     const t0 = ((i + state.roadOffset) % strips) / strips;
@@ -357,20 +380,26 @@ function animateCockpit(now) {
     const cx1 = w / 2 + curve * (1 - p1);
     const hw0 = topHalf + p0 * (botHalf - topHalf);
 
-    const postH = 12 + p0 * 95;
-    const lx = cx0 - hw0 - 24 - p0 * 75;
-    const rx = cx0 + hw0 + 20 + p0 * 75;
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(lx, y0 - postH, 3 + p0 * 5, postH);
-    ctx.fillRect(rx, y0 - postH, 3 + p0 * 5, postH);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(lx - 2, y0 - postH, 8 + p0 * 8, 4);
-    ctx.fillRect(rx - 2, y0 - postH, 8 + p0 * 8, 4);
+    // Roadside trees rushing past on green grass
+    const trunkH = 10 + p0 * 44;
+    const crownR = 10 + p0 * 32;
+    const lx = cx0 - hw0 - 26 - p0 * 80;
+    const rx = cx0 + hw0 + 26 + p0 * 80;
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(lx - 2, y0 - trunkH, 4 + p0 * 5, trunkH);
+    ctx.fillRect(rx - 2, y0 - trunkH, 4 + p0 * 5, trunkH);
+    ctx.fillStyle = '#166534';
+    ctx.beginPath();
+    ctx.arc(lx, y0 - trunkH, crownR, 0, Math.PI * 2);
+    ctx.arc(rx, y0 - trunkH, crownR, 0, Math.PI * 2);
+    ctx.fill();
 
+    // Red/white kerbs
     ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#f8fafc';
     ctx.fillRect(cx0 - hw0 - 6, y0, 8 + p0 * 12, Math.max(2, y1 - y0));
     ctx.fillRect(cx0 + hw0 - 2, y0, 8 + p0 * 12, Math.max(2, y1 - y0));
 
+    // Yellow lane dashes
     ctx.fillStyle = '#facc15';
     const dw = 2.5 + p0 * 6;
     ctx.beginPath();
