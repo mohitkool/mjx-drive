@@ -1,16 +1,138 @@
-* { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; }
-.wrap { max-width: 520px; margin: 24px auto; padding: 16px; display: grid; gap: 14px; }
-.top { display: flex; justify-content: space-between; align-items: center; }
-.badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+* { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #05070b;
+  color: #f8fafc;
+  min-height: 100vh;
+}
+.cockpit-shell { max-width: 1040px; margin: 0 auto; padding: 10px; display: grid; gap: 10px; }
+
+.hud-bar {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+  background: #0d1117; border: 1px solid #222936; border-radius: 12px; padding: 8px 14px;
+}
+.brand { display: flex; align-items: center; gap: 8px; }
+.title { font-weight: 800; letter-spacing: 1px; font-size: 15px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+.dot.on { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+.badge { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
 .badge.on { background: #14532d; color: #86efac; }
 .badge.off { background: #450a0a; color: #fca5a5; }
-.row { display: flex; flex-wrap: wrap; gap: 8px; }
-.btn { padding: 12px 16px; border: 1px solid #334155; border-radius: 8px; background: #1e293b; color: #f8fafc; cursor: pointer; font-weight: 600; }
-.btn.primary { background: #2563eb; border-color: #2563eb; }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.pad { display: grid; place-items: center; gap: 8px; }
-.pad-mid { display: flex; gap: 8px; }
-.pad-btn { width: 96px; height: 56px; }
-.pad-btn.stop { background: #dc2626; border-color: #dc2626; }
-.log { background: #020617; border: 1px solid #1e293b; border-radius: 8px; padding: 10px; height: 180px; overflow: auto; font-size: 12px; }
+.hud-actions { display: flex; gap: 8px; }
+.btn { padding: 8px 14px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; font-weight: 700; cursor: pointer; }
+.btn.primary { background: #2563eb; border-color: #3b82f6; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.windshield {
+  position: relative; height: 155px; border-radius: 14px; overflow: hidden;
+  border: 2px solid #262c36;
+  background: #0b1220 url('cockpit-bg.jpg') center 28% / cover no-repeat;
+}
+#roadCanvas { width: 100%; height: 100%; display: block; opacity: 0.86; }
+.headlight-glow {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.2s;
+  background: radial-gradient(ellipse at 50% 100%, rgba(254, 240, 138, 0.42), transparent 68%);
+}
+.headlight-glow.on { opacity: 1; }
+.headlight-glow.flash { animation: beamFlash 0.45s infinite alternate; opacity: 1; }
+@keyframes beamFlash { from { opacity: 0.15; } to { opacity: 0.95; } }
+.hud-overlay {
+  position: absolute; top: 8px; left: 12px; right: 12px; display: flex; justify-content: space-between;
+  font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #38bdf8; text-shadow: 0 1px 4px #000;
+}
+
+.carbon-dash {
+  display: grid; grid-template-columns: 120px 1fr 120px; gap: 12px;
+  padding: 14px; border-radius: 16px; border: 1px solid #2a313d;
+  background-color: #11141a;
+  background-image:
+    linear-gradient(45deg, #171b22 25%, transparent 25%),
+    linear-gradient(-45deg, #171b22 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #171b22 75%),
+    linear-gradient(-45deg, transparent 75%, #171b22 75%);
+  background-size: 10px 10px;
+}
+@media (max-width: 680px) {
+  .carbon-dash { grid-template-columns: 1fr; }
+}
+
+.pod { display: flex; flex-direction: column; gap: 10px; justify-content: space-between; }
+.pod-card {
+  background: #0b0e14; border: 1px solid #2d3544; border-radius: 12px; padding: 10px;
+  display: flex; flex-direction: column; gap: 8px; align-items: center;
+}
+.pod-title { font-size: 11px; font-weight: 800; color: #a3e635; letter-spacing: 1px; display: flex; align-items: center; gap: 6px; }
+.led { width: 8px; height: 8px; border-radius: 50%; background: #334155; }
+.led.on { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+.toggle-btn {
+  width: 100%; padding: 10px 6px; border-radius: 8px; border: 1px solid #475569;
+  background: #1e293b; color: #e2e8f0; font-weight: 800; font-size: 12px; cursor: pointer;
+}
+.toggle-btn.active { background: #15803d; border-color: #4ade80; color: #fff; }
+.kill-btn {
+  height: 58px; border-radius: 50%; width: 58px; align-self: center;
+  border: 3px solid #7f1d1d; background: radial-gradient(circle at 35% 30%, #f87171, #b91c1c);
+  color: #fff; font-weight: 900; font-size: 11px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+}
+.track-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+.mini-btn {
+  padding: 8px 6px; border-radius: 8px; border: 1px solid #334155;
+  background: #131822; color: #cbd5e1; font-weight: 700; font-size: 12px; cursor: pointer;
+}
+.mini-btn.active { background: #0369a1; border-color: #38bdf8; color: #fff; }
+
+.vol-rocker {
+  background: #0b0e14; border: 1px solid #2d3544; border-radius: 12px; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center;
+}
+.rocker-btn {
+  width: 100%; padding: 12px; border: 0; background: #161c26; color: #f8fafc;
+  font-size: 18px; font-weight: 800; cursor: pointer;
+}
+.rocker-btn:active { background: #2563eb; }
+.rocker-lbl { font-size: 10px; font-weight: 800; color: #a3e635; padding: 4px 0; letter-spacing: 1px; }
+
+.center-cockpit { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.race-cluster {
+  width: 100%; max-width: 380px; background: #06080d; border: 2px solid #2d3544;
+  border-radius: 12px; padding: 8px 12px; display: grid; gap: 6px;
+}
+.rpm-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.rpm-bar span { height: 7px; border-radius: 3px; background: #1e293b; transition: background 0.08s; }
+.rpm-bar span.lit-g { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+.rpm-bar span.lit-y { background: #facc15; box-shadow: 0 0 6px #facc15; }
+.rpm-bar span.lit-r { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+.cluster-row { display: flex; justify-content: space-between; align-items: center; }
+.metric { text-align: center; }
+.m-lbl { font-size: 9px; color: #64748b; font-weight: 700; letter-spacing: 1px; }
+.m-val { font-size: 28px; font-weight: 900; color: #facc15; line-height: 1.05; }
+.m-val.sm { font-size: 16px; color: #e2e8f0; font-family: monospace; }
+.speed-pills { display: flex; gap: 4px; margin-top: 2px; }
+.pill {
+  width: 30px; height: 26px; border-radius: 6px; border: 1px solid #334155;
+  background: #131822; color: #94a3b8; font-weight: 800; cursor: pointer;
+}
+.pill.active { background: #eab308; border-color: #fde047; color: #000; }
+
+.wheel-wrap { position: relative; width: 210px; height: 210px; touch-action: none; cursor: grab; display: grid; place-items: center; }
+.wheel-wrap:active { cursor: grabbing; }
+.wheel-svg { width: 100%; height: 100%; transition: transform 0.06s linear; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.8)); }
+.wheel-horn {
+  position: absolute; bottom: 28px; width: 34px; height: 34px; border-radius: 50%;
+  border: 2px solid #475569; background: #1e293b; cursor: pointer; font-size: 14px;
+}
+
+.pedal-bar { width: 100%; max-width: 380px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+.pedal {
+  height: 54px; border-radius: 10px; border: 2px solid #475569; font-weight: 900; font-size: 15px;
+  color: #fff; cursor: pointer; touch-action: none;
+  background: repeating-linear-gradient(90deg, #1e293b 0 6px, #0f172a 6px 12px);
+}
+.pedal.gas { border-color: #22c55e; }
+.pedal.brake { border-color: #ef4444; }
+.pedal.active { transform: translateY(2px) scale(0.98); filter: brightness(1.3); }
+
+.log-box { background: #0d1117; border: 1px solid #222936; border-radius: 12px; padding: 8px 12px; }
+.log-box summary { cursor: pointer; font-size: 12px; font-weight: 600; color: #94a3b8; }
+.log { background: #020617; border-radius: 8px; padding: 8px; height: 120px; overflow: auto; font-size: 11px; margin: 6px 0 0; }

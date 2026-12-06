@@ -14,13 +14,19 @@ import androidx.core.content.ContextCompat
 class MainActivity : AppCompatActivity() {
     private lateinit var controller: BleCarController
     private lateinit var statusText: TextView
+    private lateinit var steerHudText: TextView
+    private lateinit var gearIndicator: TextView
+    private lateinit var roadTrackView: RoadTrackView
+    private lateinit var steeringWheelView: SteeringWheelView
     private lateinit var connectBtn: Button
     private lateinit var disconnectBtn: Button
 
-    private var lightMode = 0 // 0=off, 1=on, 2=flash
+    private var lightMode = 0
     private var swingOn = false
     private var musicOn = false
     private var parkOn = false
+    private var throttle = 0
+    private var steer = 0
 
     private val permLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -37,6 +43,10 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         statusText = findViewById(R.id.statusText)
+        steerHudText = findViewById(R.id.steerHudText)
+        gearIndicator = findViewById(R.id.gearIndicator)
+        roadTrackView = findViewById(R.id.roadTrackView)
+        steeringWheelView = findViewById(R.id.steeringWheelView)
         connectBtn = findViewById(R.id.connectBtn)
         disconnectBtn = findViewById(R.id.disconnectBtn)
 
@@ -52,22 +62,46 @@ class MainActivity : AppCompatActivity() {
         connectBtn.setOnClickListener { ensurePermissionsAndConnect() }
         disconnectBtn.setOnClickListener { controller.disconnect() }
 
-        bindHold(R.id.fwdBtn, CarProtocol.FORWARD)
-        bindHold(R.id.revBtn, CarProtocol.BACKWARD)
-        bindHold(R.id.leftBtn, CarProtocol.LEFT)
-        bindHold(R.id.rightBtn, CarProtocol.RIGHT)
+        steeringWheelView.onSteerChanged = { angleDeg, steerDir ->
+            steerHudText.text = "${angleDeg.toInt()}°"
+            roadTrackView.steerAngle = angleDeg
+            if (steerDir != steer) {
+                steer = steerDir
+                syncDrive()
+            }
+        }
+
+        bindPedal(R.id.fwdBtn, 1)
+        bindPedal(R.id.revBtn, -1)
 
         findViewById<Button>(R.id.stopBtn).setOnClickListener {
+            throttle = 0
+            steer = 0
+            roadTrackView.throttle = 0
             controller.stopRepeat()
             controller.sendOnce(CarProtocol.STOP)
+            gearIndicator.text = if (parkOn) "GEAR: P" else "GEAR: N"
         }
-        findViewById<Button>(R.id.speed1Btn).setOnClickListener { controller.sendOnce(CarProtocol.SPEED_1) }
-        findViewById<Button>(R.id.speed2Btn).setOnClickListener { controller.sendOnce(CarProtocol.SPEED_2) }
-        findViewById<Button>(R.id.speed3Btn).setOnClickListener { controller.sendOnce(CarProtocol.SPEED_3) }
+
+        findViewById<Button>(R.id.speed1Btn).setOnClickListener {
+            roadTrackView.speedLevel = 1
+            controller.sendOnce(CarProtocol.SPEED_1)
+        }
+        findViewById<Button>(R.id.speed2Btn).setOnClickListener {
+            roadTrackView.speedLevel = 2
+            controller.sendOnce(CarProtocol.SPEED_2)
+        }
+        findViewById<Button>(R.id.speed3Btn).setOnClickListener {
+            roadTrackView.speedLevel = 3
+            controller.sendOnce(CarProtocol.SPEED_3)
+        }
+
         findViewById<Button>(R.id.hornBtn).setOnClickListener { controller.sendOnce(CarProtocol.HORN) }
+
         val lightBtn = findViewById<Button>(R.id.lightBtn)
         lightBtn.setOnClickListener {
             lightMode = (lightMode + 1) % 3
+            roadTrackView.lightMode = lightMode
             val cmd = when (lightMode) {
                 1 -> { lightBtn.text = "Light: On"; CarProtocol.LIGHT_ON }
                 2 -> { lightBtn.text = "Light: Flash"; CarProtocol.LIGHT_FLASH }
@@ -75,20 +109,24 @@ class MainActivity : AppCompatActivity() {
             }
             controller.sendOnce(cmd)
         }
+
         findViewById<Button>(R.id.swingBtn).setOnClickListener {
             swingOn = !swingOn
             controller.sendOnce(if (swingOn) CarProtocol.SWING_ON else CarProtocol.SWING_OFF)
         }
+
         val parkBtn = findViewById<Button>(R.id.parkBtn)
         parkBtn.setOnClickListener {
             parkOn = !parkOn
-            parkBtn.text = if (parkOn) "Park: On" else "Park: Off"
+            parkBtn.text = if (parkOn) "P: On" else "P: Off"
             controller.sendOnce(if (parkOn) CarProtocol.PARK_ON else CarProtocol.PARK_OFF)
+            syncDrive()
         }
+
         val musicBtn = findViewById<Button>(R.id.musicBtn)
         musicBtn.setOnClickListener {
             musicOn = !musicOn
-            musicBtn.text = if (musicOn) "Music: On" else "Music: Off"
+            musicBtn.text = if (musicOn) "Music: On" else "Music"
             controller.sendOnce(if (musicOn) CarProtocol.MUSIC_ON else CarProtocol.MUSIC_OFF)
         }
         findViewById<Button>(R.id.prevBtn).setOnClickListener { controller.sendOnce(CarProtocol.MUSIC_PREV) }
@@ -97,17 +135,42 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.volUpBtn).setOnClickListener { controller.sendOnce(CarProtocol.VOL_ADD) }
     }
 
-    private fun bindHold(viewId: Int, cmd: ByteArray) {
+    private fun syncDrive() {
+        roadTrackView.throttle = throttle
+        val (label, cmd) = when {
+            throttle > 0 && steer < 0 -> "D-L" to CarProtocol.LF
+            throttle > 0 && steer > 0 -> "D-R" to CarProtocol.RF
+            throttle > 0 -> "D" to CarProtocol.FORWARD
+            throttle < 0 && steer < 0 -> "R-L" to CarProtocol.LB
+            throttle < 0 && steer > 0 -> "R-R" to CarProtocol.RB
+            throttle < 0 -> "R" to CarProtocol.BACKWARD
+            steer < 0 -> "L" to CarProtocol.LEFT
+            steer > 0 -> "R" to CarProtocol.RIGHT
+            else -> "N" to CarProtocol.STOP
+        }
+        gearIndicator.text = if (parkOn) "GEAR: P" else "GEAR: $label"
+        if (throttle == 0 && steer == 0) {
+            controller.stopRepeat()
+            controller.sendOnce(CarProtocol.STOP)
+        } else {
+            controller.startRepeat(cmd)
+        }
+    }
+
+    private fun bindPedal(viewId: Int, dir: Int) {
         val btn = findViewById<Button>(viewId)
         btn.setOnTouchListener { _, ev ->
             when (ev.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    controller.startRepeat(cmd)
+                    throttle = dir
+                    syncDrive()
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    controller.stopRepeat()
-                    controller.sendOnce(CarProtocol.STOP)
+                    if (throttle == dir) {
+                        throttle = 0
+                        syncDrive()
+                    }
                     true
                 }
                 else -> false

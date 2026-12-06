@@ -36,6 +36,10 @@ object CarProtocol {
     val BACKWARD = frame(OP_RUN, 0x20)
     val LEFT = frame(OP_RUN, 0x01)
     val RIGHT = frame(OP_RUN, 0x02)
+    val LF = frame(OP_RUN, 0x11)
+    val RF = frame(OP_RUN, 0x12)
+    val LB = frame(OP_RUN, 0x21)
+    val RB = frame(OP_RUN, 0x22)
 
     val SPEED_1 = frame(OP_SPEED, 0x00)
     val SPEED_2 = frame(OP_SPEED, 0x01)

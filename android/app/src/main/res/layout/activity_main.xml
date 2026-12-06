@@ -2,212 +2,288 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#05070B"
     android:orientation="vertical"
-    android:padding="16dp"
-    android:background="#0F172A">
+    android:padding="8dp">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/app_name"
-        android:textColor="#F8FAFC"
-        android:textSize="22sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/statusText"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:text="Disconnected"
-        android:textColor="#94A3B8"
-        android:textSize="14sp" />
-
+    <!-- Top HUD Bar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:orientation="horizontal">
+        android:background="#0D1117"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="4dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="MJX-DRIVER"
+            android:textColor="#F8FAFC"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/statusText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:text="Disconnected"
+            android:textColor="#94A3B8"
+            android:textSize="12sp" />
 
         <Button
             android:id="@+id/connectBtn"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Connect Car" />
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:backgroundTint="#2563EB"
+            android:paddingHorizontal="12dp"
+            android:text="Connect"
+            android:textSize="11sp" />
 
         <Button
             android:id="@+id/disconnectBtn"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="6dp"
             android:enabled="false"
-            android:text="Disconnect" />
+            android:paddingHorizontal="10dp"
+            android:text="Disconnect"
+            android:textSize="11sp" />
     </LinearLayout>
 
+    <!-- Animated Windshield -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="0.9">
+
+        <com.mjx.driver.RoadTrackView
+            android:id="@+id/roadTrackView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <TextView
+            android:id="@+id/steerHudText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:padding="6dp"
+            android:text="0°"
+            android:textColor="#38BDF8"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/gearIndicator"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:padding="6dp"
+            android:text="GEAR: N"
+            android:textColor="#FACC15"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <!-- Carbon Cockpit Row -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:gravity="center"
-        android:orientation="vertical">
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="1.8"
+        android:background="#11141A"
+        android:orientation="horizontal"
+        android:padding="6dp">
 
-        <Button
-            android:id="@+id/fwdBtn"
-            android:layout_width="140dp"
-            android:layout_height="64dp"
-            android:text="FWD" />
-
+        <!-- Left Pod: Lights, Stop, Park -->
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
             android:gravity="center"
-            android:orientation="horizontal">
+            android:orientation="vertical"
+            android:padding="4dp">
 
             <Button
-                android:id="@+id/leftBtn"
-                android:layout_width="100dp"
-                android:layout_height="64dp"
-                android:text="LEFT" />
+                android:id="@+id/lightBtn"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:text="Light: Off"
+                android:textSize="11sp" />
 
             <Button
                 android:id="@+id/stopBtn"
-                android:layout_width="100dp"
-                android:layout_height="64dp"
-                android:layout_marginHorizontal="8dp"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="6dp"
                 android:backgroundTint="#DC2626"
-                android:text="STOP" />
+                android:text="STOP"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
             <Button
-                android:id="@+id/rightBtn"
-                android:layout_width="100dp"
-                android:layout_height="64dp"
-                android:text="RIGHT" />
+                android:id="@+id/parkBtn"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:text="P: Off"
+                android:textSize="11sp" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/revBtn"
-            android:layout_width="140dp"
-            android:layout_height="64dp"
-            android:layout_marginTop="8dp"
-            android:text="REV" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:orientation="horizontal">
-
-        <Button
-            android:id="@+id/speed1Btn"
+        <!-- Center: Speed + Steering Wheel + Horn -->
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Low" />
+            android:layout_height="match_parent"
+            android:layout_weight="2"
+            android:gravity="center"
+            android:orientation="vertical">
 
-        <Button
-            android:id="@+id/speed2Btn"
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/speed1Btn"
+                    android:layout_width="56dp"
+                    android:layout_height="32dp"
+                    android:text="1"
+                    android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/speed2Btn"
+                    android:layout_width="56dp"
+                    android:layout_height="32dp"
+                    android:layout_marginHorizontal="4dp"
+                    android:text="2"
+                    android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/speed3Btn"
+                    android:layout_width="56dp"
+                    android:layout_height="32dp"
+                    android:text="3"
+                    android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/hornBtn"
+                    android:layout_width="68dp"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="6dp"
+                    android:text="Horn"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <com.mjx.driver.SteeringWheelView
+                android:id="@+id/steeringWheelView"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <!-- Right Pod: Music + Vol + Pedals -->
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="6dp"
-            android:layout_weight="1"
-            android:text="Med" />
+            android:layout_height="match_parent"
+            android:layout_weight="1.5"
+            android:orientation="vertical"
+            android:padding="4dp">
 
-        <Button
-            android:id="@+id/speed3Btn"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="High" />
-    </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:orientation="horizontal">
+                <Button
+                    android:id="@+id/musicBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="1.2"
+                    android:text="Music"
+                    android:textSize="10sp" />
 
-        <Button
-            android:id="@+id/lightBtn"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Lights" />
+                <Button
+                    android:id="@+id/prevBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginHorizontal="2dp"
+                    android:layout_weight="0.8"
+                    android:text="&lt;"
+                    android:textSize="11sp" />
 
-        <Button
-            android:id="@+id/hornBtn"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="6dp"
-            android:layout_weight="1"
-            android:text="Horn" />
+                <Button
+                    android:id="@+id/nextBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="0.8"
+                    android:text="&gt;"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
-        <Button
-            android:id="@+id/swingBtn"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Swing" />
-    </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:orientation="horizontal">
+                <Button
+                    android:id="@+id/volDownBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="1"
+                    android:text="Vol -"
+                    android:textSize="10sp" />
 
-        <Button
-            android:id="@+id/musicBtn"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Music" />
+                <Button
+                    android:id="@+id/volUpBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginHorizontal="3dp"
+                    android:layout_weight="1"
+                    android:text="Vol +"
+                    android:textSize="10sp" />
 
-        <Button
-            android:id="@+id/prevBtn"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="4dp"
-            android:layout_weight="1"
-            android:text="Prev" />
+                <Button
+                    android:id="@+id/swingBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="1"
+                    android:text="Swing"
+                    android:textSize="10sp" />
+            </LinearLayout>
 
-        <Button
-            android:id="@+id/nextBtn"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Next" />
-    </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="6dp"
+                android:layout_weight="1"
+                android:orientation="horizontal">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:orientation="horizontal">
+                <Button
+                    android:id="@+id/revBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:backgroundTint="#7F1D1D"
+                    android:text="REV ▼"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/volDownBtn"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Vol -" />
-
-        <Button
-            android:id="@+id/volUpBtn"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="6dp"
-            android:layout_weight="1"
-            android:text="Vol +" />
-
-        <Button
-            android:id="@+id/parkBtn"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Park: Off" />
+                <Button
+                    android:id="@+id/fwdBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#166534"
+                    android:text="GAS ▲"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>
