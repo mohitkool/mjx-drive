@@ -5,9 +5,11 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.MotionEvent
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 
@@ -27,12 +29,15 @@ class MainActivity : AppCompatActivity() {
     private var parkOn = false
     private var throttle = 0
     private var steer = 0
+    private val scannedDevices = mutableListOf<ScannedBleDevice>()
+    private var deviceAdapter: ArrayAdapter<String>? = null
+    private var pickerDialog: AlertDialog? = null
 
     private val permLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
         if (grants.values.all { it }) {
-            controller.startScanAndConnect()
+            openDevicePicker()
         } else {
             statusText.text = "Bluetooth permission denied"
         }
@@ -56,6 +61,19 @@ class MainActivity : AppCompatActivity() {
             onConnectedChange = { connected ->
                 connectBtn.isEnabled = !connected
                 disconnectBtn.isEnabled = connected
+            },
+            onDevicesUpdated = { list ->
+                scannedDevices.clear()
+                scannedDevices.addAll(list)
+                deviceAdapter?.let { ad ->
+                    ad.clear()
+                    if (list.isEmpty()) {
+                        ad.add("Scanning for BLE devices...")
+                    } else {
+                        ad.addAll(list.map { "${it.name} (${it.address})  ${it.rssi} dBm" })
+                    }
+                    ad.notifyDataSetChanged()
+                }
             }
         )
 
@@ -178,6 +196,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun openDevicePicker() {
+        val adapter = ArrayAdapter<String>(this, android.R.layout.simple_list_item_1).apply {
+            add("Scanning for BLE devices...")
+        }
+        deviceAdapter = adapter
+        pickerDialog?.dismiss()
+        pickerDialog = AlertDialog.Builder(this)
+            .setTitle("Select Car Bluetooth")
+            .setAdapter(adapter) { _, which ->
+                val target = scannedDevices.getOrNull(which) ?: return@setAdapter
+                controller.connectToDevice(target)
+            }
+            .setNegativeButton("Cancel") { _, _ -> controller.stopScan() }
+            .setOnDismissListener { controller.stopScan() }
+            .show()
+        controller.startScan()
+    }
+
     private fun ensurePermissionsAndConnect() {
         val needed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
@@ -188,7 +224,7 @@ class MainActivity : AppCompatActivity() {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
         if (missing.isEmpty()) {
-            controller.startScanAndConnect()
+            openDevicePicker()
         } else {
             permLauncher.launch(missing.toTypedArray())
         }

@@ -9,11 +9,19 @@ import android.os.Handler
 import android.os.Looper
 import java.util.UUID
 
+data class ScannedBleDevice(
+    val device: BluetoothDevice,
+    val name: String,
+    val address: String,
+    val rssi: Int
+)
+
 @SuppressLint("MissingPermission")
 class BleCarController(
     private val context: Context,
     private val onStatus: (String) -> Unit,
-    private val onConnectedChange: (Boolean) -> Unit
+    private val onConnectedChange: (Boolean) -> Unit,
+    private val onDevicesUpdated: (List<ScannedBleDevice>) -> Unit
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
@@ -24,27 +32,42 @@ class BleCarController(
     private var writeChar: BluetoothGattCharacteristic? = null
     private var scanning = false
     private var repeatRunnable: Runnable? = null
+    private val foundMap = LinkedHashMap<String, ScannedBleDevice>()
 
-    fun startScanAndConnect() {
+    fun startScan() {
         val bt = adapter
         if (bt == null || !bt.isEnabled) {
             onStatus("Enable Bluetooth first")
             return
         }
         stopScan()
+        foundMap.clear()
+        onDevicesUpdated(emptyList())
         scanner = bt.bluetoothLeScanner
         scanning = true
-        onStatus("Scanning for HH-CAR(BLE)...")
+        onStatus("Scanning BLE devices...")
         val settings = ScanSettings.Builder()
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .build()
         scanner?.startScan(null, settings, scanCallback)
         mainHandler.postDelayed({
-            if (scanning) {
-                stopScan()
-                onStatus("Car not found. Power on car and retry.")
-            }
-        }, 12000)
+            if (scanning) stopScan()
+        }, 10000)
+    }
+
+    fun stopScan() {
+        if (scanning) {
+            scanning = false
+            scanner?.stopScan(scanCallback)
+        }
+    }
+
+    fun connectToDevice(target: ScannedBleDevice) {
+        stopScan()
+        gatt?.disconnect()
+        gatt?.close()
+        onStatus("Connecting to ${target.name}...")
+        gatt = target.device.connectGatt(context, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
     }
 
     fun disconnect() {
@@ -90,20 +113,15 @@ class BleCarController(
         repeatRunnable = null
     }
 
-    private fun stopScan() {
-        if (scanning) {
-            scanning = false
-            scanner?.stopScan(scanCallback)
-        }
-    }
-
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
-            val name = result.device.name ?: return
-            if (name.startsWith("HH-CAR", ignoreCase = true) || name.startsWith("HH", ignoreCase = true)) {
-                stopScan()
-                onStatus("Connecting to $name...")
-                gatt = result.device.connectGatt(context, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+            val rawName = result.device.name ?: result.scanRecord?.deviceName ?: "Unknown BLE"
+            val addr = result.device.address ?: return
+            foundMap[addr] = ScannedBleDevice(result.device, rawName, addr, result.rssi)
+            mainHandler.post {
+                onDevicesUpdated(foundMap.values.sortedByDescending {
+                    it.name.startsWith("HH", ignoreCase = true)
+                })
             }
         }
     }
@@ -147,7 +165,6 @@ class BleCarController(
                 if (ch != null) {
                     onConnectedChange(true)
                     onStatus("Connected (ae01 ready)")
-                    sendOnce(CarProtocol.PARK_OFF)
                 } else {
                     onConnectedChange(false)
                     onStatus("ae01 characteristic not found")

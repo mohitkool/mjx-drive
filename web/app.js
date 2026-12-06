@@ -63,8 +63,7 @@ const els = {
   connectBtn: document.getElementById('connectBtn'),
   disconnectBtn: document.getElementById('disconnectBtn'),
   wheelWrap: document.getElementById('wheelWrap'),
-  wheelCanvas: document.getElementById('wheelCanvas'),
-  cockpitImg: document.getElementById('cockpitImg'),
+  steeringWheel: document.getElementById('steeringWheel'),
   steerHud: document.getElementById('steerHud'),
   motionBadge: document.getElementById('motionBadge'),
   gearIndicator: document.getElementById('gearIndicator'),
@@ -74,33 +73,12 @@ const els = {
   lightLbl: document.getElementById('lightLbl'),
   musicLed: document.getElementById('musicLed'),
   musicLbl: document.getElementById('musicLbl'),
+  volRocker: document.getElementById('volRocker'),
   rpmSpans: Array.from(document.querySelectorAll('#rpmBar span')),
   canvas: document.getElementById('roadCanvas'),
   logOutput: document.getElementById('logOutput'),
 };
 const ctx = els.canvas.getContext('2d');
-const wCtx = els.wheelCanvas.getContext('2d');
-
-function drawPhotoWheel() {
-  const img = els.cockpitImg;
-  if (!img.complete || !img.naturalWidth) return;
-  const cw = els.wheelCanvas.width;
-  const ch = els.wheelCanvas.height;
-  wCtx.clearRect(0, 0, cw, ch);
-  wCtx.save();
-  wCtx.beginPath();
-  wCtx.arc(cw / 2, ch / 2, cw * 0.48, 0, Math.PI * 2);
-  wCtx.clip();
-  // Crop the steering wheel region from cockpit-bg.jpg (center-x ~ 50%, center-y ~ 62%, width ~ 31%)
-  const sx = img.naturalWidth * 0.344;
-  const sy = img.naturalHeight * 0.345;
-  const sw = img.naturalWidth * 0.312;
-  const sh = img.naturalHeight * 0.555;
-  wCtx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
-  wCtx.restore();
-}
-if (els.cockpitImg.complete) drawPhotoWheel();
-els.cockpitImg.addEventListener('load', drawPhotoWheel);
 
 function log(msg) {
   els.logOutput.textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
@@ -167,7 +145,7 @@ function syncDriveLoop() {
 function setSteerAngle(deg) {
   const clamped = Math.max(-90, Math.min(90, deg));
   state.angle = clamped;
-  els.wheelCanvas.style.transform = `rotate(${clamped}deg)`;
+  els.steeringWheel.style.transform = `rotate(${clamped}deg)`;
   els.steerHud.textContent = `${Math.round(clamped)}°`;
   const nextSteer = clamped < -18 ? -1 : clamped > 18 ? 1 : 0;
   if (nextSteer !== state.steer) {
@@ -206,13 +184,13 @@ els.wheelWrap.addEventListener('pointercancel', releaseWheel);
 let wheelIdleTimer = null;
 els.wheelWrap.addEventListener('wheel', (e) => {
   e.preventDefault();
-  const step = e.deltaY < 0 ? 22 : -22; // wheel up -> right (+), wheel down -> left (-)
+  const step = e.deltaY < 0 ? 22 : -22; // up -> right, down -> left
   setSteerAngle(state.angle + step);
   clearTimeout(wheelIdleTimer);
   wheelIdleTimer = setTimeout(() => setSteerAngle(0), 550);
 }, { passive: false });
 
-document.querySelectorAll('.pedal').forEach((btn) => {
+document.querySelectorAll('.metal-pedal').forEach((btn) => {
   const dir = btn.dataset.cmd === 'forward' ? 1 : -1;
   btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -232,7 +210,7 @@ document.querySelectorAll('.pedal').forEach((btn) => {
   btn.addEventListener('pointerleave', release);
 });
 
-document.querySelector('.stop-spot').addEventListener('click', () => {
+document.querySelector('.push-kill').addEventListener('click', () => {
   state.throttle = 0;
   setSteerAngle(0);
   if (state.timer) { clearInterval(state.timer); state.timer = null; }
@@ -249,7 +227,7 @@ document.querySelectorAll('.pill').forEach((btn) => {
   });
 });
 
-document.getElementById('lightBtn').addEventListener('click', () => {
+document.getElementById('lightBtn').addEventListener('click', (e) => {
   state.lightMode = (state.lightMode + 1) % 3;
   const modes = [
     ['OFF', COMMANDS.lightOff, ''],
@@ -257,14 +235,16 @@ document.getElementById('lightBtn').addEventListener('click', () => {
     ['FLASH', COMMANDS.lightFlash, 'flash'],
   ];
   const [label, cmd, glow] = modes[state.lightMode];
+  e.currentTarget.classList.toggle('active', state.lightMode > 0);
   els.lightLbl.textContent = label;
   els.lightLed.classList.toggle('on', state.lightMode > 0);
   els.headlightGlow.className = `headlight-glow ${glow}`.trim();
   tx(cmd);
 });
 
-document.getElementById('musicBtn').addEventListener('click', () => {
+document.getElementById('musicBtn').addEventListener('click', (e) => {
   state.musicOn = !state.musicOn;
+  e.currentTarget.classList.toggle('active', state.musicOn);
   els.musicLbl.textContent = state.musicOn ? 'ON' : 'OFF';
   els.musicLed.classList.toggle('on', state.musicOn);
   tx(state.musicOn ? COMMANDS.musicOn : COMMANDS.musicOff);
@@ -284,7 +264,17 @@ document.getElementById('swingBtn').addEventListener('click', (e) => {
   tx(state.swingOn ? COMMANDS.swingOn : COMMANDS.swingOff);
 });
 
-document.querySelectorAll('[data-cmd="horn"], [data-cmd="musicPrev"], [data-cmd="musicNext"], [data-cmd="volUp"], [data-cmd="volDown"]')
+document.querySelectorAll('.rocker-half').forEach((btn) => {
+  btn.addEventListener('pointerdown', () => {
+    els.volRocker.classList.add(btn.classList.contains('up') ? 'tilt-up' : 'tilt-down');
+    tx(COMMANDS[btn.dataset.cmd]);
+  });
+  const clearTilt = () => els.volRocker.classList.remove('tilt-up', 'tilt-down');
+  btn.addEventListener('pointerup', clearTilt);
+  btn.addEventListener('pointerleave', clearTilt);
+});
+
+document.querySelectorAll('[data-cmd="horn"], [data-cmd="musicPrev"], [data-cmd="musicNext"]')
   .forEach((btn) => btn.addEventListener('click', () => tx(COMMANDS[btn.dataset.cmd])));
 
 window.addEventListener('keydown', (e) => {
@@ -304,7 +294,6 @@ window.addEventListener('keyup', (e) => {
   else if ((k === 'd' || k === 'arrowright') && state.angle > 0) setSteerAngle(0);
 });
 
-// Animated race track windshield + RPM bar
 function animateCockpit(now) {
   const dt = Math.min(0.1, (now - state.lastTick) / 1000);
   state.lastTick = now;
@@ -328,25 +317,23 @@ function animateCockpit(now) {
 
   const w = els.canvas.width;
   const h = els.canvas.height;
-  const horizon = h * 0.42;
+  const horizon = h * 0.40;
   const curve = (state.angle / 90) * 140;
 
-  // Draw full animated race track inside windshield (sky, side grandstands/posts, road, kerbs, dashes)
   const sky = ctx.createLinearGradient(0, 0, 0, horizon);
   sky.addColorStop(0, state.lightMode > 0 ? '#0b1526' : '#1e293b');
   sky.addColorStop(1, state.lightMode > 0 ? '#1e3a5f' : '#64748b');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, horizon);
 
-  ctx.fillStyle = '#1f2937';
+  ctx.fillStyle = '#14532d';
   ctx.fillRect(0, horizon, w, h - horizon);
 
   const topCenter = w / 2 + curve;
   const topHalf = 46;
-  const botHalf = w * 0.46;
+  const botHalf = w * 0.44;
 
-  // Asphalt road
-  ctx.fillStyle = '#374151';
+  ctx.fillStyle = '#334155';
   ctx.beginPath();
   ctx.moveTo(topCenter - topHalf, horizon);
   ctx.lineTo(topCenter + topHalf, horizon);
@@ -355,7 +342,6 @@ function animateCockpit(now) {
   ctx.closePath();
   ctx.fill();
 
-  // Moving side barriers/posts + racing kerbs + center dashes
   const strips = 10;
   for (let i = 0; i < strips; i++) {
     const t0 = ((i + state.roadOffset) % strips) / strips;
@@ -368,18 +354,16 @@ function animateCockpit(now) {
     const cx1 = w / 2 + curve * (1 - p1);
     const hw0 = topHalf + p0 * (botHalf - topHalf);
 
-    // Side guardrail posts (illusion of side scenery moving past)
+    // Side trees/posts rushing past
     ctx.fillStyle = '#94a3b8';
     const postH = 8 + p0 * 24;
-    ctx.fillRect(cx0 - hw0 - 18 - p0 * 35, y0 - postH, 4 + p0 * 5, postH);
-    ctx.fillRect(cx0 + hw0 + 14 + p0 * 35, y0 - postH, 4 + p0 * 5, postH);
+    ctx.fillRect(cx0 - hw0 - 18 - p0 * 36, y0 - postH, 4 + p0 * 5, postH);
+    ctx.fillRect(cx0 + hw0 + 14 + p0 * 36, y0 - postH, 4 + p0 * 5, postH);
 
-    // Red/white racing kerbs
     ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#f8fafc';
     ctx.fillRect(cx0 - hw0 - 6, y0, 8 + p0 * 10, Math.max(2, y1 - y0));
     ctx.fillRect(cx0 + hw0 - 2, y0, 8 + p0 * 10, Math.max(2, y1 - y0));
 
-    // Yellow center dashes
     ctx.fillStyle = '#facc15';
     const dw = 3 + p0 * 5;
     ctx.beginPath();
