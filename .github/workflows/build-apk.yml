@@ -1,4 +1,4 @@
-name: Build mjx-driver APK
+name: Build mjx-driver Release APK
 
 on:
   workflow_dispatch:
@@ -16,10 +16,24 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - name: Build Debug APK
+      - name: Generate Release Keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore "${{ runner.temp }}/release.jks" \
+            -storepass mjxdriver123 \
+            -alias mjxdriver \
+            -keypass mjxdriver123 \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=mjx-driver, O=mjx, C=US"
+      - name: Build Signed Release APK
         working-directory: android
-        run: gradle assembleDebug
+        env:
+          RELEASE_KEYSTORE: ${{ runner.temp }}/release.jks
+          RELEASE_KEYSTORE_PASSWORD: mjxdriver123
+          RELEASE_KEY_ALIAS: mjxdriver
+          RELEASE_KEY_PASSWORD: mjxdriver123
+        run: gradle assembleRelease --no-daemon --warning-mode summary
       - uses: actions/upload-artifact@v4
         with:
-          name: mjx-driver-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: mjx-driver-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
