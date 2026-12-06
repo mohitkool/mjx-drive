@@ -25,10 +25,10 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background:
   border-radius: 14px; overflow: hidden; border: 2px solid #1e293b; background: #050810;
 }
 .windshield-canvas {
-  position: absolute; left: 0; top: 0; width: 100%; height: 60%; z-index: 1; pointer-events: none;
+  position: absolute; left: 0; top: 0; width: 100%; height: 48%; z-index: 1; pointer-events: none;
 }
 .headlight-glow {
-  position: absolute; left: 0; top: 0; width: 100%; height: 60%; z-index: 1; pointer-events: none;
+  position: absolute; left: 0; top: 0; width: 100%; height: 48%; z-index: 1; pointer-events: none;
   opacity: 0; transition: opacity 0.18s;
   background:
     radial-gradient(ellipse at 36% 96%, rgba(254, 240, 138, 0.52), transparent 50%),
@@ -42,14 +42,14 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background:
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 2;
 }
 
-/* Ganpati Idol seated physically on middle Alcantara dashboard */
+/* Ganpati Idol seated physically on flat center Alcantara dashboard */
 .ganpati-shadow {
-  position: absolute; left: 50%; top: 43.2%; transform: translateX(-50%); width: 6.4%; height: 2.2%;
+  position: absolute; left: 55.5%; top: 39.8%; transform: translateX(-50%); width: 6.2%; height: 2.0%;
   z-index: 3; pointer-events: none;
   background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.45) 55%, transparent 80%);
 }
 .ganpati-idol {
-  position: absolute; left: 50%; top: 35.8%; transform: translateX(-50%); width: 5.8%; aspect-ratio: 1 / 1;
+  position: absolute; left: 55.5%; top: 32.5%; transform: translateX(-50%); width: 5.6%; aspect-ratio: 1 / 1;
   object-fit: contain; z-index: 4; pointer-events: none;
   filter: brightness(0.84) contrast(1.1) saturate(0.92) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.92));
 }
@@ -70,9 +70,9 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background:
 
 /* Digital Gauge Overlay inside Binnacle */
 .gauge-screen {
-  position: absolute; left: 26.5%; top: 36.2%; width: 12.6%; z-index: 3;
-  background: rgba(5, 8, 15, 0.84); border-radius: 7px; padding: 3px 7px;
-  display: grid; gap: 2px; border: 1px solid rgba(56, 189, 248, 0.28);
+  position: absolute; left: 27.6%; top: 37.6%; width: 10.8%; z-index: 3;
+  background: rgba(5, 8, 15, 0.52); border-radius: 6px; padding: 2px 6px;
+  display: grid; gap: 2px;
 }
 .rpm-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
 .rpm-bar span { height: 4px; border-radius: 2px; background: #1e293b; }
@@ -85,7 +85,7 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background:
 
 /* Independent Rotating Photorealistic Steering Wheel aligned on column hub */
 .wheel-wrap {
-  position: absolute; left: 22.55%; top: 38.8%; width: 20.5%; aspect-ratio: 1 / 1;
+  position: absolute; left: 22.8%; top: 38.0%; width: 20.4%; aspect-ratio: 1 / 1;
   z-index: 5; touch-action: none; cursor: grab; display: grid; place-items: center;
 }
 .wheel-wrap:active { cursor: grabbing; }

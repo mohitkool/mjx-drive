@@ -317,17 +317,17 @@ function drawRoadZoom(w, h, horizonY, panX, bobY, zoom, alpha) {
 }
 
 function drawTreeSequence(w, h, horizonY, panX, bobY) {
-  if (!treeImg.complete || !treeImg.naturalWidth) return;
-  const count = 5;
+  if (!treeImg.complete || !treeImg.naturalWidth || state.throttle === 0) return;
+  const count = 4;
   for (let i = 0; i < count; i++) {
     const z = ((i / count) + state.roadOffset) % 1;
     const depth = z * z;
-    const size = 28 + depth * 175;
-    const yBase = horizonY + 12 + depth * (h - horizonY + 45) + bobY;
-    const xSpread = 95 + depth * 490;
+    const size = 34 + depth * 185;
+    const yBase = horizonY + 18 + depth * (h - horizonY + 35) + bobY;
+    const xSpread = 160 + depth * 450;
     const cx = w / 2 + panX * (1 - depth * 0.4);
     ctx.save();
-    ctx.globalAlpha = Math.min(1, z * 4.5);
+    ctx.globalAlpha = Math.min(0.95, z * 4.0);
     ctx.drawImage(treeImg, cx - xSpread - size * 0.5, yBase - size, size, size);
     ctx.drawImage(treeImg, cx + xSpread - size * 0.5, yBase - size, size, size);
     ctx.restore();
@@ -359,7 +359,7 @@ function animateCockpit(now) {
 
   const w = els.canvas.width;
   const h = els.canvas.height;
-  const horizonY = h * 0.56;
+  const horizonY = h * 0.62;
   const panX = -(state.angle / 90) * 115;
   const rollRad = (state.angle / 90) * 0.022;
   const bobY = state.throttle !== 0 ? Math.sin(now * 0.024) * (1.5 + state.speedLevel * 0.9) : 0;
