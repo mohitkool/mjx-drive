@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.MjxDriver" parent="Theme.MaterialComponents.DayNight.NoActionBar" />
+</resources>

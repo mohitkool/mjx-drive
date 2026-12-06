@@ -1,0 +1,8 @@
+.toolchain/
+.gradle/
+**/build/
+local.properties
+*.apk
+*.ap_
+*.dex
+.idea/
