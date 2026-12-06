@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>mjx-driver Cockpit</title>
+  <title>mjx-driver Race Cockpit</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -22,24 +22,15 @@
       </div>
     </header>
 
-    <!-- Exact 16:9 Photo Cockpit with Live Interactive Overlays -->
-    <section class="cockpit-stage">
-      <img src="cockpit-bg.jpg" alt="Race Cockpit" class="cockpit-img" draggable="false">
-
-      <!-- Windshield Road Motion + Headlight Overlay -->
-      <canvas id="roadCanvas" width="960" height="240" class="windshield-canvas"></canvas>
+    <section class="cockpit-stage" id="cockpitStage">
+      <!-- Animated Windshield Scene (replaces static sky/road inside windshield) -->
+      <canvas id="roadCanvas" width="960" height="280" class="windshield-canvas"></canvas>
       <div class="headlight-glow" id="headlightGlow"></div>
 
-      <!-- Left Pod: Lights + Red Kill Stop + Park -->
-      <div class="zone left-pod">
-        <button class="dash-btn" id="lightBtn" data-cmd="lights" type="button">
-          <span class="led" id="lightLed"></span> LIGHTS: OFF
-        </button>
-        <button class="dash-btn kill" data-cmd="stop" type="button">STOP</button>
-        <button class="dash-btn mini" id="parkBtn" data-cmd="park" type="button">P · OFF</button>
-      </div>
+      <!-- Cockpit Dashboard Photo (roll cage + carbon dash) -->
+      <img src="cockpit-bg.jpg" alt="Race Cockpit" class="cockpit-img" id="cockpitImg" draggable="false">
 
-      <!-- Center Digital Cluster -->
+      <!-- Center Digital Dash Display (behind steering wheel) -->
       <div class="zone race-cluster">
         <div class="rpm-bar" id="rpmBar">
           <span></span><span></span><span></span><span></span><span></span>
@@ -56,37 +47,44 @@
         </div>
       </div>
 
-      <!-- Center Rotatable Steering Wheel -->
+      <!-- Real Photo Steering Wheel Cutout (rotates smoothly on drag / mouse wheel) -->
       <div id="wheelWrap" class="zone wheel-wrap" aria-label="Steering Wheel">
-        <svg id="steeringWheel" viewBox="0 0 240 240" class="wheel-svg">
-          <circle cx="120" cy="120" r="96" fill="none" stroke="rgba(24,27,32,0.55)" stroke-width="24" />
-          <path d="M112 24 H128" stroke="#facc15" stroke-width="22" />
-          <circle cx="120" cy="120" r="32" fill="rgba(15,18,24,0.8)" stroke="#64748b" stroke-width="3" />
-          <text x="120" y="125" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="800">MJX</text>
-        </svg>
+        <canvas id="wheelCanvas" width="360" height="360" class="wheel-canvas"></canvas>
         <button class="wheel-horn" data-cmd="horn" type="button" title="Horn">📢</button>
       </div>
 
-      <!-- Right Pod: Comms/Music + Vol Rocker -->
-      <div class="zone right-pod">
-        <button class="dash-btn" id="musicBtn" data-cmd="music" type="button">MUSIC: OFF</button>
-        <div class="track-row">
-          <button class="dash-btn mini" data-cmd="musicPrev" type="button">⏮</button>
-          <button class="dash-btn mini" data-cmd="musicNext" type="button">⏭</button>
-        </div>
-        <div class="vol-rocker">
-          <button class="rocker-btn" data-cmd="volUp" type="button">+</button>
-          <span class="rocker-lbl">VOL</span>
-          <button class="rocker-btn" data-cmd="volDown" type="button">−</button>
-        </div>
+      <!-- Hotspot: Left LIGHTS Toggle -->
+      <button class="hotspot lights-spot" id="lightBtn" data-cmd="lights" type="button" title="Lights (Off / On / Flash)">
+        <span class="spot-led" id="lightLed"></span>
+        <span class="spot-lbl" id="lightLbl">OFF</span>
+      </button>
+
+      <!-- Hotspot: Left Red STOP Button -->
+      <button class="hotspot stop-spot" data-cmd="stop" type="button" title="Emergency Stop"></button>
+
+      <!-- Hotspot: Park & Swing small pills -->
+      <div class="zone aux-spots">
+        <button class="pill-btn" id="parkBtn" data-cmd="park" type="button">P · OFF</button>
+        <button class="pill-btn" id="swingBtn" data-cmd="swing" type="button">SWING</button>
       </div>
 
-      <!-- Bottom Pedals -->
-      <div class="zone pedal-bar">
-        <button class="pedal brake" data-cmd="backward" type="button">REV ▼</button>
-        <button class="dash-btn mini" id="swingBtn" data-cmd="swing" type="button">SWING</button>
-        <button class="pedal gas" data-cmd="forward" type="button">GAS ▲</button>
+      <!-- Hotspot: Right COMMS / MUSIC Switch + Prev/Next -->
+      <button class="hotspot comms-spot" id="musicBtn" data-cmd="music" type="button" title="Music On/Off">
+        <span class="spot-led" id="musicLed"></span>
+        <span class="spot-lbl" id="musicLbl">OFF</span>
+      </button>
+      <div class="zone track-spots">
+        <button class="pill-btn" data-cmd="musicPrev" type="button">⏮</button>
+        <button class="pill-btn" data-cmd="musicNext" type="button">⏭</button>
       </div>
+
+      <!-- Hotspot: Right VOL + / VOL - Rocker -->
+      <button class="hotspot vol-up-spot" data-cmd="volUp" type="button" title="Volume Up"></button>
+      <button class="hotspot vol-down-spot" data-cmd="volDown" type="button" title="Volume Down"></button>
+
+      <!-- Hotspot: Bottom Metal Pedals (REV & GAS) -->
+      <button class="hotspot pedal brake" data-cmd="backward" type="button" title="Reverse (S / Down)">REV</button>
+      <button class="hotspot pedal gas" data-cmd="forward" type="button" title="Gas / Forward (W / Up)">GAS</button>
     </section>
 
     <details class="log-box">

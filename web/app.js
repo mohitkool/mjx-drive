@@ -63,18 +63,44 @@ const els = {
   connectBtn: document.getElementById('connectBtn'),
   disconnectBtn: document.getElementById('disconnectBtn'),
   wheelWrap: document.getElementById('wheelWrap'),
-  steeringWheel: document.getElementById('steeringWheel'),
+  wheelCanvas: document.getElementById('wheelCanvas'),
+  cockpitImg: document.getElementById('cockpitImg'),
   steerHud: document.getElementById('steerHud'),
   motionBadge: document.getElementById('motionBadge'),
   gearIndicator: document.getElementById('gearIndicator'),
   driveTime: document.getElementById('driveTime'),
   headlightGlow: document.getElementById('headlightGlow'),
   lightLed: document.getElementById('lightLed'),
+  lightLbl: document.getElementById('lightLbl'),
+  musicLed: document.getElementById('musicLed'),
+  musicLbl: document.getElementById('musicLbl'),
   rpmSpans: Array.from(document.querySelectorAll('#rpmBar span')),
   canvas: document.getElementById('roadCanvas'),
   logOutput: document.getElementById('logOutput'),
 };
 const ctx = els.canvas.getContext('2d');
+const wCtx = els.wheelCanvas.getContext('2d');
+
+function drawPhotoWheel() {
+  const img = els.cockpitImg;
+  if (!img.complete || !img.naturalWidth) return;
+  const cw = els.wheelCanvas.width;
+  const ch = els.wheelCanvas.height;
+  wCtx.clearRect(0, 0, cw, ch);
+  wCtx.save();
+  wCtx.beginPath();
+  wCtx.arc(cw / 2, ch / 2, cw * 0.48, 0, Math.PI * 2);
+  wCtx.clip();
+  // Crop the steering wheel region from cockpit-bg.jpg (center-x ~ 50%, center-y ~ 62%, width ~ 31%)
+  const sx = img.naturalWidth * 0.344;
+  const sy = img.naturalHeight * 0.345;
+  const sw = img.naturalWidth * 0.312;
+  const sh = img.naturalHeight * 0.555;
+  wCtx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+  wCtx.restore();
+}
+if (els.cockpitImg.complete) drawPhotoWheel();
+els.cockpitImg.addEventListener('load', drawPhotoWheel);
 
 function log(msg) {
   els.logOutput.textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
@@ -141,7 +167,7 @@ function syncDriveLoop() {
 function setSteerAngle(deg) {
   const clamped = Math.max(-90, Math.min(90, deg));
   state.angle = clamped;
-  els.steeringWheel.style.transform = `rotate(${clamped}deg)`;
+  els.wheelCanvas.style.transform = `rotate(${clamped}deg)`;
   els.steerHud.textContent = `${Math.round(clamped)}°`;
   const nextSteer = clamped < -18 ? -1 : clamped > 18 ? 1 : 0;
   if (nextSteer !== state.steer) {
@@ -206,7 +232,7 @@ document.querySelectorAll('.pedal').forEach((btn) => {
   btn.addEventListener('pointerleave', release);
 });
 
-document.querySelector('.kill-btn').addEventListener('click', () => {
+document.querySelector('.stop-spot').addEventListener('click', () => {
   state.throttle = 0;
   setSteerAngle(0);
   if (state.timer) { clearInterval(state.timer); state.timer = null; }
@@ -223,7 +249,7 @@ document.querySelectorAll('.pill').forEach((btn) => {
   });
 });
 
-document.getElementById('lightBtn').addEventListener('click', (e) => {
+document.getElementById('lightBtn').addEventListener('click', () => {
   state.lightMode = (state.lightMode + 1) % 3;
   const modes = [
     ['OFF', COMMANDS.lightOff, ''],
@@ -231,17 +257,16 @@ document.getElementById('lightBtn').addEventListener('click', (e) => {
     ['FLASH', COMMANDS.lightFlash, 'flash'],
   ];
   const [label, cmd, glow] = modes[state.lightMode];
-  e.currentTarget.textContent = label;
-  e.currentTarget.classList.toggle('active', state.lightMode > 0);
+  els.lightLbl.textContent = label;
   els.lightLed.classList.toggle('on', state.lightMode > 0);
   els.headlightGlow.className = `headlight-glow ${glow}`.trim();
   tx(cmd);
 });
 
-document.getElementById('musicBtn').addEventListener('click', (e) => {
+document.getElementById('musicBtn').addEventListener('click', () => {
   state.musicOn = !state.musicOn;
-  e.currentTarget.textContent = state.musicOn ? 'ON' : 'OFF';
-  e.currentTarget.classList.toggle('active', state.musicOn);
+  els.musicLbl.textContent = state.musicOn ? 'ON' : 'OFF';
+  els.musicLed.classList.toggle('on', state.musicOn);
   tx(state.musicOn ? COMMANDS.musicOn : COMMANDS.musicOff);
 });
 
@@ -303,21 +328,34 @@ function animateCockpit(now) {
 
   const w = els.canvas.width;
   const h = els.canvas.height;
-  const horizon = h * 0.28;
+  const horizon = h * 0.42;
   const curve = (state.angle / 90) * 140;
 
-  // Transparent canvas so the real photo windshield/track shows through
-  ctx.clearRect(0, 0, w, h);
-  if (state.throttle === 0 && state.steer === 0) {
-    requestAnimationFrame(animateCockpit);
-    return;
-  }
+  // Draw full animated race track inside windshield (sky, side grandstands/posts, road, kerbs, dashes)
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, state.lightMode > 0 ? '#0b1526' : '#1e293b');
+  sky.addColorStop(1, state.lightMode > 0 ? '#1e3a5f' : '#64748b');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, horizon);
+
+  ctx.fillStyle = '#1f2937';
+  ctx.fillRect(0, horizon, w, h - horizon);
 
   const topCenter = w / 2 + curve;
-  const topHalf = 48;
-  const botHalf = w * 0.44;
+  const topHalf = 46;
+  const botHalf = w * 0.46;
 
-  // Animated racing kerbs & center dashes over the windshield track
+  // Asphalt road
+  ctx.fillStyle = '#374151';
+  ctx.beginPath();
+  ctx.moveTo(topCenter - topHalf, horizon);
+  ctx.lineTo(topCenter + topHalf, horizon);
+  ctx.lineTo(w / 2 + botHalf, h);
+  ctx.lineTo(w / 2 - botHalf, h);
+  ctx.closePath();
+  ctx.fill();
+
+  // Moving side barriers/posts + racing kerbs + center dashes
   const strips = 10;
   for (let i = 0; i < strips; i++) {
     const t0 = ((i + state.roadOffset) % strips) / strips;
@@ -330,11 +368,19 @@ function animateCockpit(now) {
     const cx1 = w / 2 + curve * (1 - p1);
     const hw0 = topHalf + p0 * (botHalf - topHalf);
 
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(239, 68, 68, 0.78)' : 'rgba(248, 250, 252, 0.78)';
+    // Side guardrail posts (illusion of side scenery moving past)
+    ctx.fillStyle = '#94a3b8';
+    const postH = 8 + p0 * 24;
+    ctx.fillRect(cx0 - hw0 - 18 - p0 * 35, y0 - postH, 4 + p0 * 5, postH);
+    ctx.fillRect(cx0 + hw0 + 14 + p0 * 35, y0 - postH, 4 + p0 * 5, postH);
+
+    // Red/white racing kerbs
+    ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#f8fafc';
     ctx.fillRect(cx0 - hw0 - 6, y0, 8 + p0 * 10, Math.max(2, y1 - y0));
     ctx.fillRect(cx0 + hw0 - 2, y0, 8 + p0 * 10, Math.max(2, y1 - y0));
 
-    ctx.fillStyle = 'rgba(250, 204, 21, 0.85)';
+    // Yellow center dashes
+    ctx.fillStyle = '#facc15';
     const dw = 3 + p0 * 5;
     ctx.beginPath();
     ctx.moveTo(cx0 - dw, y0);
