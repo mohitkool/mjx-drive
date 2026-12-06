@@ -47,6 +47,8 @@ const state = {
   angle: 0,
   speedLevel: 1,
   draggingWheel: false,
+  dragStartPointer: 0,
+  dragStartAngle: 0,
   lightMode: 0,
   swingOn: false,
   musicOn: false,
@@ -170,11 +172,14 @@ els.wheelWrap.addEventListener('pointerdown', (e) => {
   if (e.target.closest('.wheel-horn')) return;
   e.preventDefault();
   state.draggingWheel = true;
+  state.dragStartPointer = pointerAngle(e);
+  state.dragStartAngle = state.angle;
   els.wheelWrap.setPointerCapture(e.pointerId);
-  setSteerAngle(pointerAngle(e));
 });
 els.wheelWrap.addEventListener('pointermove', (e) => {
-  if (state.draggingWheel) setSteerAngle(pointerAngle(e));
+  if (!state.draggingWheel) return;
+  const delta = ((pointerAngle(e) - state.dragStartPointer + 540) % 360) - 180;
+  setSteerAngle(state.dragStartAngle + delta);
 });
 const releaseWheel = () => {
   if (!state.draggingWheel) return;
@@ -289,12 +294,27 @@ window.addEventListener('keyup', (e) => {
   else if ((k === 'd' || k === 'arrowright') && state.angle > 0) setSteerAngle(0);
 });
 
+const roadImg = new Image();
+roadImg.src = 'outside-road.jpg';
+
+function drawRoadZoom(w, h, horizonY, panX, bobY, zoom, alpha) {
+  if (!roadImg.complete || !roadImg.naturalWidth || alpha <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const drawW = w * 1.18 * zoom;
+  const drawH = (h * 1.38) * zoom;
+  const dx = w / 2 - drawW / 2 + panX;
+  const dy = horizonY - drawH * 0.44 + bobY;
+  ctx.drawImage(roadImg, dx, dy, drawW, drawH);
+  ctx.restore();
+}
+
 function animateCockpit(now) {
   const dt = Math.min(0.1, (now - state.lastTick) / 1000);
   state.lastTick = now;
 
-  const speedFactor = state.throttle * (0.7 + state.speedLevel * 0.55);
-  state.roadOffset = (state.roadOffset + speedFactor * dt * 16 + 100) % 1;
+  const speedFactor = state.throttle * (0.7 + state.speedLevel * 0.65);
+  state.roadOffset = (state.roadOffset + speedFactor * dt * 1.45 + 100) % 1;
 
   const targetRpm = state.throttle !== 0 ? (3.5 + state.speedLevel * 2.1) : (state.steer !== 0 ? 2.5 : 0);
   const targetKmh = state.throttle !== 0 ? state.speedLevel * 12 : 0;
@@ -314,100 +334,50 @@ function animateCockpit(now) {
 
   const w = els.canvas.width;
   const h = els.canvas.height;
-  const horizon = h * 0.45;
-  const curve = (state.angle / 90) * 190;
+  const horizonY = h * 0.56;
+  const panX = -(state.angle / 90) * 115;
+  const rollRad = (state.angle / 90) * 0.022;
+  const bobY = state.throttle !== 0 ? Math.sin(now * 0.024) * (1.5 + state.speedLevel * 0.9) : 0;
 
-  // Bright daylight sky (dims slightly when headlights are ON)
-  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-  sky.addColorStop(0, state.lightMode > 0 ? '#1e3a8a' : '#0284c7');
-  sky.addColorStop(1, state.lightMode > 0 ? '#3b82f6' : '#bae6fd');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, horizon);
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w / 2, horizonY);
+  ctx.rotate(rollRad);
+  ctx.translate(-w / 2, -horizonY);
 
-  // Soft clouds shifting opposite steering
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-  for (let c = 0; c < 5; c++) {
-    const cx = ((c * 280 - curve * 0.35 + w * 2) % (w + 180)) - 90;
-    const cy = 36 + (c % 3) * 28;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 52, 16, 0, 0, Math.PI * 2);
-    ctx.ellipse(cx + 28, cy - 6, 36, 14, 0, 0, Math.PI * 2);
-    ctx.fill();
+  if (roadImg.complete && roadImg.naturalWidth) {
+    if (state.throttle === 0) {
+      drawRoadZoom(w, h, horizonY, panX, 0, 1.0, 1.0);
+    } else {
+      const p1 = state.roadOffset;
+      const p2 = (state.roadOffset + 0.5) % 1;
+      const a1 = 1 - Math.abs(2 * p1 - 1);
+      const a2 = 1 - Math.abs(2 * p2 - 1);
+      drawRoadZoom(w, h, horizonY, panX, bobY, 1 + p1 * 0.42, 1.0);
+      drawRoadZoom(w, h, horizonY, panX, bobY, 1 + p2 * 0.42, a2 / Math.max(0.001, a1 + a2));
+    }
+  }
+  ctx.restore();
+
+  if (state.lightMode > 0) {
+    ctx.fillStyle = 'rgba(4, 10, 28, 0.36)';
+    ctx.fillRect(0, 0, w, h);
   }
 
-  // Distant green hills
-  ctx.fillStyle = '#15803d';
-  ctx.beginPath();
-  ctx.moveTo(0, horizon);
-  for (let x = 0; x <= w; x += 70) {
-    const peak = Math.sin((x - curve * 0.4) * 0.012) * 20 + Math.cos(x * 0.024) * 10;
-    ctx.lineTo(x, horizon - 10 - Math.abs(peak));
-  }
-  ctx.lineTo(w, horizon);
-  ctx.closePath();
-  ctx.fill();
-
-  // Lush green grass ground
-  const grass = ctx.createLinearGradient(0, horizon, 0, h);
-  grass.addColorStop(0, '#16a34a');
-  grass.addColorStop(1, '#14532d');
-  ctx.fillStyle = grass;
-  ctx.fillRect(0, horizon, w, h - horizon);
-
-  // Black asphalt road
-  const topCenter = w / 2 + curve;
-  const topHalf = 42;
-  const botHalf = w * 0.44;
-  ctx.fillStyle = '#1f2937';
-  ctx.beginPath();
-  ctx.moveTo(topCenter - topHalf, horizon);
-  ctx.lineTo(topCenter + topHalf, horizon);
-  ctx.lineTo(w / 2 + botHalf, h);
-  ctx.lineTo(w / 2 - botHalf, h);
-  ctx.closePath();
-  ctx.fill();
-
-  // Moving roadside green trees + red/white kerbs + yellow center dashes
-  const strips = 12;
-  for (let i = 0; i < strips; i++) {
-    const t0 = ((i + state.roadOffset) % strips) / strips;
-    const t1 = Math.min(1, t0 + 0.055);
-    const p0 = t0 * t0;
-    const p1 = t1 * t1;
-    const y0 = horizon + p0 * (h - horizon);
-    const y1 = horizon + p1 * (h - horizon);
-    const cx0 = w / 2 + curve * (1 - p0);
-    const cx1 = w / 2 + curve * (1 - p1);
-    const hw0 = topHalf + p0 * (botHalf - topHalf);
-
-    // Roadside trees rushing past on green grass
-    const trunkH = 10 + p0 * 44;
-    const crownR = 10 + p0 * 32;
-    const lx = cx0 - hw0 - 26 - p0 * 80;
-    const rx = cx0 + hw0 + 26 + p0 * 80;
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(lx - 2, y0 - trunkH, 4 + p0 * 5, trunkH);
-    ctx.fillRect(rx - 2, y0 - trunkH, 4 + p0 * 5, trunkH);
-    ctx.fillStyle = '#166534';
-    ctx.beginPath();
-    ctx.arc(lx, y0 - trunkH, crownR, 0, Math.PI * 2);
-    ctx.arc(rx, y0 - trunkH, crownR, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Red/white kerbs
-    ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#f8fafc';
-    ctx.fillRect(cx0 - hw0 - 6, y0, 8 + p0 * 12, Math.max(2, y1 - y0));
-    ctx.fillRect(cx0 + hw0 - 2, y0, 8 + p0 * 12, Math.max(2, y1 - y0));
-
-    // Yellow lane dashes
-    ctx.fillStyle = '#facc15';
-    const dw = 2.5 + p0 * 6;
-    ctx.beginPath();
-    ctx.moveTo(cx0 - dw, y0);
-    ctx.lineTo(cx0 + dw, y0);
-    ctx.lineTo(cx1 + dw, y1);
-    ctx.lineTo(cx1 - dw, y1);
-    ctx.fill();
+  if (state.throttle !== 0) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2;
+      const r0 = 180 + ((state.roadOffset * 260 + i * 37) % 180);
+      const r1 = r0 + 38 + state.speedLevel * 14;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 + panX + Math.cos(ang) * r0, horizonY + Math.sin(ang) * r0 * 0.48);
+      ctx.lineTo(w / 2 + panX + Math.cos(ang) * r1, horizonY + Math.sin(ang) * r1 * 0.48);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   requestAnimationFrame(animateCockpit);

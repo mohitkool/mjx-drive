@@ -24,17 +24,17 @@
     </header>
 
     <section class="nfs-stage">
-      <!-- Realistic Outside Road + Green Grass + Trees + Sky -->
-      <canvas id="roadCanvas" width="1280" height="420" class="windshield-canvas"></canvas>
+      <!-- Photorealistic Outside Highway Scene -->
+      <canvas id="roadCanvas" width="1280" height="440" class="windshield-canvas"></canvas>
       <div class="headlight-glow" id="headlightGlow"></div>
 
-      <!-- Photorealistic Supercar Interior (windshield cut out cleanly) -->
-      <img src="nfs-dash.jpg" alt="NFS Cockpit" class="dash-img" draggable="false">
+      <!-- Photorealistic Supercar Interior (transparent windshield & side windows, pedals on right) -->
+      <img src="nfs-dash.png" alt="NFS Cockpit" class="dash-img" draggable="false">
 
-      <!-- Ganpati Idol Seated on Dashboard -->
+      <!-- Ganpati Idol Seated in Middle of Dashboard -->
       <img src="ganpati.png" alt="Ganpati" class="ganpati-idol" draggable="false">
 
-      <!-- Left Dash Mode Pod (moved away from behind steering wheel) -->
+      <!-- Left Dash Mode Pod -->
       <div class="left-mode-pod">
         <span class="pod-lbl">SPEED</span>
         <div class="speed-pills">
@@ -44,7 +44,7 @@
         </div>
       </div>
 
-      <!-- Stationary Digital Gauge Cluster inside Binnacle -->
+      <!-- Digital Gauge HUD inside Binnacle -->
       <div class="gauge-screen">
         <div class="rpm-bar" id="rpmBar">
           <span></span><span></span><span></span><span></span><span></span>
@@ -56,12 +56,10 @@
         </div>
       </div>
 
-      <!-- Photorealistic Steering Wheel + Top/Left/Right Yellow Grip Markers -->
+      <!-- Photorealistic Steering Wheel (top/left/right yellow grips built into wheel) -->
       <div id="wheelWrap" class="wheel-wrap" aria-label="Steering Wheel">
         <div id="steeringWheel" class="wheel-rotor">
           <img src="nfs-wheel.png" alt="Steering Wheel" class="wheel-img" draggable="false">
-          <span class="grip-mark left"></span>
-          <span class="grip-mark right"></span>
         </div>
         <button class="wheel-horn" data-cmd="horn" type="button" title="Horn"></button>
       </div>
