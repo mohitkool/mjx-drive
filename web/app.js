@@ -76,7 +76,6 @@ const els = {
   driveTime: document.getElementById('driveTime'),
   headlightGlow: document.getElementById('headlightGlow'),
   lightImg: document.getElementById('lightImg'),
-  lightLbl: document.getElementById('lightLbl'),
   eqBars: document.getElementById('eqBars'),
   musicLbl: document.getElementById('musicLbl'),
   parkLbl: document.getElementById('parkLbl'),
@@ -249,7 +248,6 @@ document.getElementById('lightBtn').addEventListener('click', (e) => {
   ];
   const [label, cmd, glow, imgSrc] = modes[state.lightMode];
   e.currentTarget.classList.toggle('active', state.lightMode > 0);
-  els.lightLbl.textContent = label;
   els.lightImg.src = imgSrc;
   els.headlightGlow.className = `headlight-glow ${glow}`.trim();
   tx(cmd);
