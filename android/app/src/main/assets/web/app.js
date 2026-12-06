@@ -1,0 +1,461 @@
+'use strict';
+
+const SERVICE_UUID = '0000ae30-0000-1000-8000-00805f9b34fb';
+const WRITE_UUID = '0000ae01-0000-1000-8000-00805f9b34fb';
+const NOTIFY_UUID = '0000ae02-0000-1000-8000-00805f9b34fb';
+
+function frame(opcode, param) {
+  const sum = (0x54 + 0x43 + opcode + param) & 0xff;
+  return new Uint8Array([0x54, 0x43, opcode, param, sum]);
+}
+
+const COMMANDS = {
+  stop: frame(0x10, 0x00),
+  forward: frame(0x10, 0x10),
+  backward: frame(0x10, 0x20),
+  left: frame(0x10, 0x01),
+  right: frame(0x10, 0x02),
+  lf: frame(0x10, 0x11),
+  rf: frame(0x10, 0x12),
+  lb: frame(0x10, 0x21),
+  rb: frame(0x10, 0x22),
+  speed1: frame(0x20, 0x00),
+  speed2: frame(0x20, 0x01),
+  speed3: frame(0x20, 0x02),
+  swingOff: frame(0x30, 0x00),
+  swingOn: frame(0x30, 0x01),
+  parkOff: frame(0x40, 0x00),
+  parkOn: frame(0x40, 0x01),
+  musicOn: frame(0x51, 0x00),
+  musicOff: frame(0x51, 0x01),
+  musicPrev: frame(0x51, 0x02),
+  musicNext: frame(0x51, 0x03),
+  volDown: frame(0x52, 0x80),
+  volUp: frame(0x52, 0x81),
+  horn: frame(0x53, 0x01),
+  lightOff: frame(0x60, 0x00),
+  lightOn: frame(0x60, 0x01),
+  lightFlash: frame(0x60, 0x02),
+};
+
+const state = {
+  device: null,
+  writeChar: null,
+  timer: null,
+  throttle: 0,
+  steer: 0,
+  angle: 0,
+  speedLevel: 1,
+  draggingWheel: false,
+  dragStartPointer: 0,
+  dragStartAngle: 0,
+  lightMode: 0,
+  swingOn: false,
+  musicOn: false,
+  parkOn: false,
+  roadOffset: 0,
+  rpm: 0,
+  kmh: 0,
+  driveMs: 0,
+  lastTick: performance.now(),
+};
+
+const els = {
+  connDot: document.getElementById('connDot'),
+  statusBadge: document.getElementById('statusBadge'),
+  connectBtn: document.getElementById('connectBtn'),
+  disconnectBtn: document.getElementById('disconnectBtn'),
+  logToggleBtn: document.getElementById('logToggleBtn'),
+  logDrawer: document.getElementById('logDrawer'),
+  wheelWrap: document.getElementById('wheelWrap'),
+  steeringWheel: document.getElementById('steeringWheel'),
+  steerHud: document.getElementById('steerHud'),
+  motionBadge: document.getElementById('motionBadge'),
+  gearIndicator: document.getElementById('gearIndicator'),
+  kmhText: document.getElementById('kmhText'),
+  driveTime: document.getElementById('driveTime'),
+  headlightGlow: document.getElementById('headlightGlow'),
+  lightLed: document.getElementById('lightLed'),
+  lightLbl: document.getElementById('lightLbl'),
+  eqBars: document.getElementById('eqBars'),
+  musicLbl: document.getElementById('musicLbl'),
+  parkLbl: document.getElementById('parkLbl'),
+  rpmSpans: Array.from(document.querySelectorAll('#rpmBar span')),
+  canvas: document.getElementById('roadCanvas'),
+  logOutput: document.getElementById('logOutput'),
+};
+const ctx = els.canvas.getContext('2d');
+
+function log(msg) {
+  els.logOutput.textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
+  els.logOutput.scrollTop = els.logOutput.scrollHeight;
+}
+
+function setConnected(ok, text) {
+  els.statusBadge.textContent = text;
+  els.statusBadge.className = `badge ${ok ? 'on' : 'off'}`;
+  els.connDot.className = ok ? 'dot on' : 'dot';
+  els.connectBtn.disabled = ok;
+  els.disconnectBtn.disabled = !ok;
+}
+
+async function tx(bytes) {
+  if (window.AndroidBle) {
+    window.AndroidBle.sendBytes(Array.from(bytes).join(','));
+    return;
+  }
+  if (!state.writeChar || !state.device?.gatt.connected) return;
+  try {
+    await state.writeChar.writeValueWithoutResponse(bytes);
+  } catch (err) {
+    log(`TX error: ${err.message}`);
+  }
+}
+
+function currentDriveKey() {
+  if (state.throttle > 0) {
+    if (state.steer < 0) return 'lf';
+    if (state.steer > 0) return 'rf';
+    return 'forward';
+  }
+  if (state.throttle < 0) {
+    if (state.steer < 0) return 'lb';
+    if (state.steer > 0) return 'rb';
+    return 'backward';
+  }
+  if (state.steer < 0) return 'left';
+  if (state.steer > 0) return 'right';
+  return 'stop';
+}
+
+function syncDriveLoop() {
+  const key = currentDriveKey();
+  const labels = {
+    stop: 'N', forward: 'D', backward: 'R',
+    left: 'L', right: 'R', lf: 'D-L', rf: 'D-R', lb: 'R-L', rb: 'R-R',
+  };
+  els.gearIndicator.textContent = state.parkOn ? 'P' : labels[key];
+  els.motionBadge.textContent = key === 'stop' ? 'IDLE' : key.toUpperCase();
+
+  if (key === 'stop') {
+    if (state.timer) {
+      clearInterval(state.timer);
+      state.timer = null;
+      tx(COMMANDS.stop);
+    }
+    return;
+  }
+
+  tx(COMMANDS[key]);
+  if (!state.timer) {
+    state.timer = setInterval(() => tx(COMMANDS[currentDriveKey()]), 100);
+  }
+}
+
+function setSteerAngle(deg) {
+  const clamped = Math.max(-90, Math.min(90, deg));
+  state.angle = clamped;
+  els.steeringWheel.style.transform = `rotate(${clamped}deg)`;
+  els.steerHud.textContent = `${Math.round(clamped)}°`;
+  const nextSteer = clamped < -18 ? -1 : clamped > 18 ? 1 : 0;
+  if (nextSteer !== state.steer) {
+    state.steer = nextSteer;
+    syncDriveLoop();
+  }
+}
+
+function pointerAngle(ev) {
+  const rect = els.wheelWrap.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  let deg = Math.atan2(ev.clientX - cx, -(ev.clientY - cy)) * (180 / Math.PI);
+  if (deg > 180) deg -= 360;
+  return deg;
+}
+
+els.wheelWrap.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.wheel-horn')) return;
+  e.preventDefault();
+  state.draggingWheel = true;
+  state.dragStartPointer = pointerAngle(e);
+  state.dragStartAngle = state.angle;
+  els.wheelWrap.setPointerCapture(e.pointerId);
+});
+els.wheelWrap.addEventListener('pointermove', (e) => {
+  if (!state.draggingWheel) return;
+  const delta = ((pointerAngle(e) - state.dragStartPointer + 540) % 360) - 180;
+  setSteerAngle(state.dragStartAngle + delta);
+});
+const releaseWheel = () => {
+  if (!state.draggingWheel) return;
+  state.draggingWheel = false;
+  setSteerAngle(0);
+};
+els.wheelWrap.addEventListener('pointerup', releaseWheel);
+els.wheelWrap.addEventListener('pointercancel', releaseWheel);
+
+let wheelIdleTimer = null;
+els.wheelWrap.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const step = e.deltaY < 0 ? 22 : -22; // up -> right, down -> left
+  setSteerAngle(state.angle + step);
+  clearTimeout(wheelIdleTimer);
+  wheelIdleTimer = setTimeout(() => setSteerAngle(0), 550);
+}, { passive: false });
+
+document.querySelectorAll('.pedal-btn').forEach((btn) => {
+  const dir = btn.dataset.cmd === 'forward' ? 1 : -1;
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    btn.classList.add('active');
+    state.throttle = dir;
+    syncDriveLoop();
+  });
+  const release = () => {
+    btn.classList.remove('active');
+    if (state.throttle === dir) {
+      state.throttle = 0;
+      syncDriveLoop();
+    }
+  };
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+  btn.addEventListener('pointerleave', release);
+});
+
+document.querySelector('.console-stop').addEventListener('click', () => {
+  state.throttle = 0;
+  setSteerAngle(0);
+  if (state.timer) { clearInterval(state.timer); state.timer = null; }
+  tx(COMMANDS.stop);
+  syncDriveLoop();
+});
+
+document.querySelectorAll('.pill').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.pill').forEach((p) => p.classList.remove('active'));
+    btn.classList.add('active');
+    state.speedLevel = parseInt(btn.textContent, 10) || 1;
+    tx(COMMANDS[btn.dataset.cmd]);
+  });
+});
+
+document.getElementById('lightBtn').addEventListener('click', (e) => {
+  state.lightMode = (state.lightMode + 1) % 3;
+  const modes = [
+    ['OFF', COMMANDS.lightOff, ''],
+    ['ON', COMMANDS.lightOn, 'on'],
+    ['FLASH', COMMANDS.lightFlash, 'flash'],
+  ];
+  const [label, cmd, glow] = modes[state.lightMode];
+  e.currentTarget.classList.toggle('active', state.lightMode > 0);
+  els.lightLbl.textContent = label;
+  els.lightLed.classList.toggle('on', state.lightMode > 0);
+  els.headlightGlow.className = `headlight-glow ${glow}`.trim();
+  tx(cmd);
+});
+
+document.getElementById('musicBtn').addEventListener('click', (e) => {
+  state.musicOn = !state.musicOn;
+  e.currentTarget.classList.toggle('active', state.musicOn);
+  els.musicLbl.textContent = state.musicOn ? 'ON' : 'OFF';
+  els.eqBars.classList.toggle('on', state.musicOn);
+  tx(state.musicOn ? COMMANDS.musicOn : COMMANDS.musicOff);
+});
+
+document.getElementById('parkBtn').addEventListener('click', (e) => {
+  state.parkOn = !state.parkOn;
+  els.parkLbl.textContent = state.parkOn ? 'ON' : 'OFF';
+  e.currentTarget.classList.toggle('active', state.parkOn);
+  tx(state.parkOn ? COMMANDS.parkOn : COMMANDS.parkOff);
+  syncDriveLoop();
+});
+
+document.getElementById('swingBtn').addEventListener('click', (e) => {
+  state.swingOn = !state.swingOn;
+  e.currentTarget.classList.toggle('active', state.swingOn);
+  tx(state.swingOn ? COMMANDS.swingOn : COMMANDS.swingOff);
+});
+
+document.querySelectorAll('[data-cmd="horn"], [data-cmd="musicPrev"], [data-cmd="musicNext"], [data-cmd="volUp"], [data-cmd="volDown"]')
+  .forEach((btn) => btn.addEventListener('click', () => tx(COMMANDS[btn.dataset.cmd])));
+
+els.logToggleBtn.addEventListener('click', () => els.logDrawer.classList.toggle('hidden'));
+
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k === 'w' || k === 'arrowup') { state.throttle = 1; syncDriveLoop(); }
+  else if (k === 's' || k === 'arrowdown') { state.throttle = -1; syncDriveLoop(); }
+  else if (k === 'a' || k === 'arrowleft') setSteerAngle(-65);
+  else if (k === 'd' || k === 'arrowright') setSteerAngle(65);
+  else if (k === ' ') { state.throttle = 0; setSteerAngle(0); syncDriveLoop(); }
+});
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if ((k === 'w' || k === 'arrowup') && state.throttle === 1) { state.throttle = 0; syncDriveLoop(); }
+  else if ((k === 's' || k === 'arrowdown') && state.throttle === -1) { state.throttle = 0; syncDriveLoop(); }
+  else if ((k === 'a' || k === 'arrowleft') && state.angle < 0) setSteerAngle(0);
+  else if ((k === 'd' || k === 'arrowright') && state.angle > 0) setSteerAngle(0);
+});
+
+const roadImg = new Image();
+roadImg.src = 'outside-road.jpg';
+const treeImg = new Image();
+treeImg.src = 'tree.png';
+
+function drawRoadZoom(w, h, horizonY, panX, bobY, zoom, alpha) {
+  if (!roadImg.complete || !roadImg.naturalWidth || alpha <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const drawW = w * 1.18 * zoom;
+  const drawH = (h * 1.38) * zoom;
+  const dx = w / 2 - drawW / 2 + panX;
+  const dy = horizonY - drawH * 0.44 + bobY;
+  ctx.drawImage(roadImg, dx, dy, drawW, drawH);
+  ctx.restore();
+}
+
+function drawTreeSequence(w, h, horizonY, panX, bobY) {
+  if (!treeImg.complete || !treeImg.naturalWidth) return;
+  const count = 5;
+  for (let i = 0; i < count; i++) {
+    const z = ((i / count) + state.roadOffset) % 1;
+    const depth = z * z;
+    const size = 28 + depth * 175;
+    const yBase = horizonY + 12 + depth * (h - horizonY + 45) + bobY;
+    const xSpread = 95 + depth * 490;
+    const cx = w / 2 + panX * (1 - depth * 0.4);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, z * 4.5);
+    ctx.drawImage(treeImg, cx - xSpread - size * 0.5, yBase - size, size, size);
+    ctx.drawImage(treeImg, cx + xSpread - size * 0.5, yBase - size, size, size);
+    ctx.restore();
+  }
+}
+
+function animateCockpit(now) {
+  const dt = Math.min(0.1, (now - state.lastTick) / 1000);
+  state.lastTick = now;
+
+  const speedFactor = state.throttle * (0.7 + state.speedLevel * 0.65);
+  state.roadOffset = (state.roadOffset + speedFactor * dt * 1.45 + 100) % 1;
+
+  const targetRpm = state.throttle !== 0 ? (3.5 + state.speedLevel * 2.1) : (state.steer !== 0 ? 2.5 : 0);
+  const targetKmh = state.throttle !== 0 ? state.speedLevel * 12 : 0;
+  state.rpm += (targetRpm - state.rpm) * Math.min(1, dt * 8);
+  state.kmh += (targetKmh - state.kmh) * Math.min(1, dt * 6);
+  const lit = Math.round(state.rpm);
+  els.rpmSpans.forEach((sp, i) => {
+    sp.className = i < lit ? (i < 4 ? 'lit-g' : i < 7 ? 'lit-y' : 'lit-r') : '';
+  });
+  els.kmhText.textContent = `${Math.round(state.kmh)} km/h`;
+
+  if (state.throttle !== 0) {
+    state.driveMs += dt * 1000;
+    const sec = Math.floor(state.driveMs / 1000);
+    els.driveTime.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  }
+
+  const w = els.canvas.width;
+  const h = els.canvas.height;
+  const horizonY = h * 0.56;
+  const panX = -(state.angle / 90) * 115;
+  const rollRad = (state.angle / 90) * 0.022;
+  const bobY = state.throttle !== 0 ? Math.sin(now * 0.024) * (1.5 + state.speedLevel * 0.9) : 0;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w / 2, horizonY);
+  ctx.rotate(rollRad);
+  ctx.translate(-w / 2, -horizonY);
+
+  if (roadImg.complete && roadImg.naturalWidth) {
+    if (state.throttle === 0) {
+      drawRoadZoom(w, h, horizonY, panX, 0, 1.0, 1.0);
+    } else {
+      const p1 = state.roadOffset;
+      const p2 = (state.roadOffset + 0.5) % 1;
+      const a1 = 1 - Math.abs(2 * p1 - 1);
+      const a2 = 1 - Math.abs(2 * p2 - 1);
+      drawRoadZoom(w, h, horizonY, panX, bobY, 1 + p1 * 0.42, 1.0);
+      drawRoadZoom(w, h, horizonY, panX, bobY, 1 + p2 * 0.42, a2 / Math.max(0.001, a1 + a2));
+    }
+    drawTreeSequence(w, h, horizonY, panX, bobY);
+  }
+  ctx.restore();
+
+  if (state.lightMode > 0) {
+    ctx.fillStyle = 'rgba(4, 10, 28, 0.36)';
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  if (state.throttle !== 0) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2;
+      const r0 = 180 + ((state.roadOffset * 260 + i * 37) % 180);
+      const r1 = r0 + 38 + state.speedLevel * 14;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 + panX + Math.cos(ang) * r0, horizonY + Math.sin(ang) * r0 * 0.48);
+      ctx.lineTo(w / 2 + panX + Math.cos(ang) * r1, horizonY + Math.sin(ang) * r1 * 0.48);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  requestAnimationFrame(animateCockpit);
+}
+requestAnimationFrame(animateCockpit);
+
+window.onAndroidBleState = (connected, msg) => {
+  setConnected(connected, msg);
+};
+
+els.connectBtn.addEventListener('click', async () => {
+  if (window.AndroidBle) {
+    window.AndroidBle.connect();
+    return;
+  }
+  try {
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'HH-CAR' }, { namePrefix: 'HH' }],
+      optionalServices: [SERVICE_UUID],
+    });
+    state.device = device;
+    device.addEventListener('gattserverdisconnected', () => {
+      state.throttle = 0;
+      setSteerAngle(0);
+      if (state.timer) { clearInterval(state.timer); state.timer = null; }
+      state.writeChar = null;
+      setConnected(false, 'Disconnected');
+      log('Disconnected');
+    });
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(SERVICE_UUID);
+    state.writeChar = await svc.getCharacteristic(WRITE_UUID);
+    try {
+      const n = await svc.getCharacteristic(NOTIFY_UUID);
+      await n.startNotifications();
+      n.addEventListener('characteristicvaluechanged', (ev) => {
+        const v = Array.from(new Uint8Array(ev.target.value.buffer), (b) => b.toString(16).padStart(2, '0')).join(' ');
+        log(`RX: ${v}`);
+      });
+    } catch {}
+    setConnected(true, device.name || 'Connected');
+    log('Connected to ae01');
+  } catch (err) {
+    setConnected(false, 'Disconnected');
+    log(err.message);
+  }
+});
+
+els.disconnectBtn.addEventListener('click', () => {
+  if (window.AndroidBle) {
+    window.AndroidBle.disconnect();
+    return;
+  }
+  state.device?.gatt.disconnect();
+});

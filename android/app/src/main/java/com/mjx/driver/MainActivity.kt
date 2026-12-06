@@ -1,34 +1,25 @@
 package com.mjx.driver
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.view.MotionEvent
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.ArrayAdapter
-import android.widget.Button
-import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
     private lateinit var controller: BleCarController
-    private lateinit var statusText: TextView
-    private lateinit var steerHudText: TextView
-    private lateinit var gearIndicator: TextView
-    private lateinit var roadTrackView: RoadTrackView
-    private lateinit var steeringWheelView: SteeringWheelView
-    private lateinit var connectBtn: Button
-    private lateinit var disconnectBtn: Button
-
-    private var lightMode = 0
-    private var swingOn = false
-    private var musicOn = false
-    private var parkOn = false
-    private var throttle = 0
-    private var steer = 0
+    private lateinit var webView: WebView
+    private var lastStatus = "Disconnected"
+    private var isConnected = false
     private val scannedDevices = mutableListOf<ScannedBleDevice>()
     private var deviceAdapter: ArrayAdapter<String>? = null
     private var pickerDialog: AlertDialog? = null
@@ -39,28 +30,36 @@ class MainActivity : AppCompatActivity() {
         if (grants.values.all { it }) {
             openDevicePicker()
         } else {
-            statusText.text = "Bluetooth permission denied"
+            pushBleState(false, "Bluetooth permission denied")
         }
     }
 
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
 
-        statusText = findViewById(R.id.statusText)
-        steerHudText = findViewById(R.id.steerHudText)
-        gearIndicator = findViewById(R.id.gearIndicator)
-        roadTrackView = findViewById(R.id.roadTrackView)
-        steeringWheelView = findViewById(R.id.steeringWheelView)
-        connectBtn = findViewById(R.id.connectBtn)
-        disconnectBtn = findViewById(R.id.disconnectBtn)
+        webView = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.allowFileAccess = true
+            @Suppress("DEPRECATION")
+            settings.allowFileAccessFromFileURLs = true
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            webViewClient = WebViewClient()
+            addJavascriptInterface(AndroidBleBridge(), "AndroidBle")
+        }
+        setContentView(webView)
 
         controller = BleCarController(
             context = this,
-            onStatus = { msg -> statusText.text = msg },
+            onStatus = { msg ->
+                lastStatus = msg
+                pushBleState(isConnected, msg)
+            },
             onConnectedChange = { connected ->
-                connectBtn.isEnabled = !connected
-                disconnectBtn.isEnabled = connected
+                isConnected = connected
+                pushBleState(connected, lastStatus)
             },
             onDevicesUpdated = { list ->
                 scannedDevices.clear()
@@ -77,121 +76,32 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
-        connectBtn.setOnClickListener { ensurePermissionsAndConnect() }
-        disconnectBtn.setOnClickListener { controller.disconnect() }
-
-        steeringWheelView.onSteerChanged = { angleDeg, steerDir ->
-            steerHudText.text = "${angleDeg.toInt()}°"
-            roadTrackView.steerAngle = angleDeg
-            if (steerDir != steer) {
-                steer = steerDir
-                syncDrive()
-            }
-        }
-
-        bindPedal(R.id.fwdBtn, 1)
-        bindPedal(R.id.revBtn, -1)
-
-        findViewById<Button>(R.id.stopBtn).setOnClickListener {
-            throttle = 0
-            steer = 0
-            roadTrackView.throttle = 0
-            controller.stopRepeat()
-            controller.sendOnce(CarProtocol.STOP)
-            gearIndicator.text = if (parkOn) "GEAR: P" else "GEAR: N"
-        }
-
-        findViewById<Button>(R.id.speed1Btn).setOnClickListener {
-            roadTrackView.speedLevel = 1
-            controller.sendOnce(CarProtocol.SPEED_1)
-        }
-        findViewById<Button>(R.id.speed2Btn).setOnClickListener {
-            roadTrackView.speedLevel = 2
-            controller.sendOnce(CarProtocol.SPEED_2)
-        }
-        findViewById<Button>(R.id.speed3Btn).setOnClickListener {
-            roadTrackView.speedLevel = 3
-            controller.sendOnce(CarProtocol.SPEED_3)
-        }
-
-        findViewById<Button>(R.id.hornBtn).setOnClickListener { controller.sendOnce(CarProtocol.HORN) }
-
-        val lightBtn = findViewById<Button>(R.id.lightBtn)
-        lightBtn.setOnClickListener {
-            lightMode = (lightMode + 1) % 3
-            roadTrackView.lightMode = lightMode
-            val cmd = when (lightMode) {
-                1 -> { lightBtn.text = "Light: On"; CarProtocol.LIGHT_ON }
-                2 -> { lightBtn.text = "Light: Flash"; CarProtocol.LIGHT_FLASH }
-                else -> { lightBtn.text = "Light: Off"; CarProtocol.LIGHT_OFF }
-            }
-            controller.sendOnce(cmd)
-        }
-
-        findViewById<Button>(R.id.swingBtn).setOnClickListener {
-            swingOn = !swingOn
-            controller.sendOnce(if (swingOn) CarProtocol.SWING_ON else CarProtocol.SWING_OFF)
-        }
-
-        val parkBtn = findViewById<Button>(R.id.parkBtn)
-        parkBtn.setOnClickListener {
-            parkOn = !parkOn
-            parkBtn.text = if (parkOn) "P: On" else "P: Off"
-            controller.sendOnce(if (parkOn) CarProtocol.PARK_ON else CarProtocol.PARK_OFF)
-            syncDrive()
-        }
-
-        val musicBtn = findViewById<Button>(R.id.musicBtn)
-        musicBtn.setOnClickListener {
-            musicOn = !musicOn
-            musicBtn.text = if (musicOn) "Music: On" else "Music"
-            controller.sendOnce(if (musicOn) CarProtocol.MUSIC_ON else CarProtocol.MUSIC_OFF)
-        }
-        findViewById<Button>(R.id.prevBtn).setOnClickListener { controller.sendOnce(CarProtocol.MUSIC_PREV) }
-        findViewById<Button>(R.id.nextBtn).setOnClickListener { controller.sendOnce(CarProtocol.MUSIC_NEXT) }
-        findViewById<Button>(R.id.volDownBtn).setOnClickListener { controller.sendOnce(CarProtocol.VOL_SUB) }
-        findViewById<Button>(R.id.volUpBtn).setOnClickListener { controller.sendOnce(CarProtocol.VOL_ADD) }
+        webView.loadUrl("file:///android_asset/web/index.html")
     }
 
-    private fun syncDrive() {
-        roadTrackView.throttle = throttle
-        val (label, cmd) = when {
-            throttle > 0 && steer < 0 -> "D-L" to CarProtocol.LF
-            throttle > 0 && steer > 0 -> "D-R" to CarProtocol.RF
-            throttle > 0 -> "D" to CarProtocol.FORWARD
-            throttle < 0 && steer < 0 -> "R-L" to CarProtocol.LB
-            throttle < 0 && steer > 0 -> "R-R" to CarProtocol.RB
-            throttle < 0 -> "R" to CarProtocol.BACKWARD
-            steer < 0 -> "L" to CarProtocol.LEFT
-            steer > 0 -> "R" to CarProtocol.RIGHT
-            else -> "N" to CarProtocol.STOP
-        }
-        gearIndicator.text = if (parkOn) "GEAR: P" else "GEAR: $label"
-        if (throttle == 0 && steer == 0) {
-            controller.stopRepeat()
-            controller.sendOnce(CarProtocol.STOP)
-        } else {
-            controller.startRepeat(cmd)
+    private fun pushBleState(connected: Boolean, msg: String) {
+        val safeMsg = JSONObject.quote(msg)
+        runOnUiThread {
+            webView.evaluateJavascript("window.onAndroidBleState && window.onAndroidBleState($connected, $safeMsg);", null)
         }
     }
 
-    private fun bindPedal(viewId: Int, dir: Int) {
-        val btn = findViewById<Button>(viewId)
-        btn.setOnTouchListener { _, ev ->
-            when (ev.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    throttle = dir
-                    syncDrive()
-                    true
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    if (throttle == dir) {
-                        throttle = 0
-                        syncDrive()
-                    }
-                    true
-                }
-                else -> false
+    inner class AndroidBleBridge {
+        @JavascriptInterface
+        fun connect() {
+            runOnUiThread { ensurePermissionsAndConnect() }
+        }
+
+        @JavascriptInterface
+        fun disconnect() {
+            runOnUiThread { controller.disconnect() }
+        }
+
+        @JavascriptInterface
+        fun sendBytes(csv: String) {
+            val parts = csv.split(',').mapNotNull { it.trim().toIntOrNull()?.toByte() }.toByteArray()
+            if (parts.isNotEmpty()) {
+                controller.sendOnce(parts)
             }
         }
     }

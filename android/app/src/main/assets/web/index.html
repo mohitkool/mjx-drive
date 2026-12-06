@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>mjx-driver · NFS Cockpit</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="nfs-page">
+    <header class="hud-bar">
+      <div class="brand">
+        <span class="dot" id="connDot"></span>
+        <span class="title">MJX-DRIVER</span>
+        <span id="statusBadge" class="badge off">Disconnected</span>
+        <span class="hud-chip" id="motionBadge">IDLE</span>
+        <span class="hud-chip" id="steerHud">0°</span>
+      </div>
+      <div class="hud-actions">
+        <button id="connectBtn" class="btn primary" type="button">Connect Car</button>
+        <button id="disconnectBtn" class="btn danger" type="button" disabled>Disconnect BLE</button>
+        <button id="logToggleBtn" class="btn" type="button">Log</button>
+      </div>
+    </header>
+
+    <section class="nfs-stage">
+      <!-- Photorealistic Outside Highway + Tree Sequence -->
+      <canvas id="roadCanvas" width="1280" height="440" class="windshield-canvas"></canvas>
+      <div class="headlight-glow" id="headlightGlow"></div>
+
+      <!-- Photorealistic Supercar Interior (clean footwells, transparent windows) -->
+      <img src="nfs-dash.png" alt="NFS Cockpit" class="dash-img" draggable="false">
+
+      <!-- Ganpati Idol Seated on Middle Dashboard with Contact Shadow -->
+      <div class="ganpati-shadow"></div>
+      <img src="ganpati.png" alt="Ganpati" class="ganpati-idol" draggable="false">
+
+      <!-- Left Dash Mode Pod -->
+      <div class="left-mode-pod">
+        <span class="pod-lbl">MODE</span>
+        <div class="speed-pills">
+          <button class="pill active" data-cmd="speed1" type="button">1</button>
+          <button class="pill" data-cmd="speed2" type="button">2</button>
+          <button class="pill" data-cmd="speed3" type="button">3</button>
+        </div>
+      </div>
+
+      <!-- Digital Gauge HUD inside Binnacle -->
+      <div class="gauge-screen">
+        <div class="rpm-bar" id="rpmBar">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="gauge-row">
+          <span class="kmh" id="kmhText">0 km/h</span>
+          <span class="gear" id="gearIndicator">N</span>
+        </div>
+      </div>
+
+      <!-- Photorealistic Steering Wheel aligned dead-center on column hub -->
+      <div id="wheelWrap" class="wheel-wrap" aria-label="Steering Wheel">
+        <div id="steeringWheel" class="wheel-rotor">
+          <img src="nfs-wheel.png" alt="Steering Wheel" class="wheel-img" draggable="false">
+        </div>
+        <button class="wheel-horn" data-cmd="horn" type="button" title="Horn"></button>
+      </div>
+
+      <!-- Realistic CarPlay / Supercar Infotainment Head Unit -->
+      <div class="infotainment">
+        <div class="info-top">
+          <span class="info-brand">CARPLAY</span>
+          <span class="drive-tm" id="driveTime">00:00</span>
+        </div>
+        <div class="info-media-card" id="musicCard">
+          <button class="media-main" id="musicBtn" data-cmd="music" type="button">
+            <span class="eq-bars" id="eqBars"><i></i><i></i><i></i><i></i></span>
+            <span class="media-lbl">MUSIC <b id="musicLbl">OFF</b></span>
+          </button>
+          <div class="media-transport">
+            <button class="round-btn" data-cmd="musicPrev" type="button" title="Prev">⏮</button>
+            <button class="round-btn" data-cmd="volDown" type="button" title="Vol -">🔉</button>
+            <button class="round-btn" data-cmd="volUp" type="button" title="Vol +">🔊</button>
+            <button class="round-btn" data-cmd="musicNext" type="button" title="Next">⏭</button>
+          </div>
+        </div>
+        <div class="info-quick">
+          <button class="quick-btn" id="lightBtn" data-cmd="lights" type="button">
+            <span class="tile-led" id="lightLed"></span>
+            <span>💡 <b id="lightLbl">OFF</b></span>
+          </button>
+          <button class="quick-btn" id="parkBtn" data-cmd="park" type="button">🅿 <b id="parkLbl">OFF</b></button>
+          <button class="quick-btn" id="swingBtn" data-cmd="swing" type="button">🌊</button>
+        </div>
+      </div>
+
+      <!-- Console Red Engine/Stop Button -->
+      <button class="console-stop" data-cmd="stop" type="button" title="Emergency Stop">STOP</button>
+
+      <!-- Independent Photorealistic Aluminum Pedals on Right / Co-Driver Side -->
+      <div class="codriver-pedals">
+        <button class="pedal-btn brake" data-cmd="backward" type="button" aria-label="Reverse Pedal">
+          <img src="pedal-rev.png" alt="Reverse Pedal" class="pedal-img" draggable="false">
+          <span class="pedal-tag">REV</span>
+        </button>
+        <button class="pedal-btn gas" data-cmd="forward" type="button" aria-label="Gas Pedal">
+          <img src="pedal-gas.png" alt="Gas Pedal" class="pedal-img" draggable="false">
+          <span class="pedal-tag">GAS</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="log-drawer hidden" id="logDrawer">
+      <pre id="logOutput" class="log"></pre>
+    </div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

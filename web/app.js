@@ -77,8 +77,9 @@ const els = {
   headlightGlow: document.getElementById('headlightGlow'),
   lightLed: document.getElementById('lightLed'),
   lightLbl: document.getElementById('lightLbl'),
-  musicLed: document.getElementById('musicLed'),
+  eqBars: document.getElementById('eqBars'),
   musicLbl: document.getElementById('musicLbl'),
+  parkLbl: document.getElementById('parkLbl'),
   rpmSpans: Array.from(document.querySelectorAll('#rpmBar span')),
   canvas: document.getElementById('roadCanvas'),
   logOutput: document.getElementById('logOutput'),
@@ -99,6 +100,10 @@ function setConnected(ok, text) {
 }
 
 async function tx(bytes) {
+  if (window.AndroidBle) {
+    window.AndroidBle.sendBytes(Array.from(bytes).join(','));
+    return;
+  }
   if (!state.writeChar || !state.device?.gatt.connected) return;
   try {
     await state.writeChar.writeValueWithoutResponse(bytes);
@@ -198,7 +203,7 @@ els.wheelWrap.addEventListener('wheel', (e) => {
   wheelIdleTimer = setTimeout(() => setSteerAngle(0), 550);
 }, { passive: false });
 
-document.querySelectorAll('.pedal').forEach((btn) => {
+document.querySelectorAll('.pedal-btn').forEach((btn) => {
   const dir = btn.dataset.cmd === 'forward' ? 1 : -1;
   btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -254,13 +259,13 @@ document.getElementById('musicBtn').addEventListener('click', (e) => {
   state.musicOn = !state.musicOn;
   e.currentTarget.classList.toggle('active', state.musicOn);
   els.musicLbl.textContent = state.musicOn ? 'ON' : 'OFF';
-  els.musicLed.classList.toggle('on', state.musicOn);
+  els.eqBars.classList.toggle('on', state.musicOn);
   tx(state.musicOn ? COMMANDS.musicOn : COMMANDS.musicOff);
 });
 
 document.getElementById('parkBtn').addEventListener('click', (e) => {
   state.parkOn = !state.parkOn;
-  e.currentTarget.textContent = state.parkOn ? 'P · ON' : 'P · OFF';
+  els.parkLbl.textContent = state.parkOn ? 'ON' : 'OFF';
   e.currentTarget.classList.toggle('active', state.parkOn);
   tx(state.parkOn ? COMMANDS.parkOn : COMMANDS.parkOff);
   syncDriveLoop();
@@ -296,6 +301,8 @@ window.addEventListener('keyup', (e) => {
 
 const roadImg = new Image();
 roadImg.src = 'outside-road.jpg';
+const treeImg = new Image();
+treeImg.src = 'tree.png';
 
 function drawRoadZoom(w, h, horizonY, panX, bobY, zoom, alpha) {
   if (!roadImg.complete || !roadImg.naturalWidth || alpha <= 0.01) return;
@@ -307,6 +314,24 @@ function drawRoadZoom(w, h, horizonY, panX, bobY, zoom, alpha) {
   const dy = horizonY - drawH * 0.44 + bobY;
   ctx.drawImage(roadImg, dx, dy, drawW, drawH);
   ctx.restore();
+}
+
+function drawTreeSequence(w, h, horizonY, panX, bobY) {
+  if (!treeImg.complete || !treeImg.naturalWidth) return;
+  const count = 5;
+  for (let i = 0; i < count; i++) {
+    const z = ((i / count) + state.roadOffset) % 1;
+    const depth = z * z;
+    const size = 28 + depth * 175;
+    const yBase = horizonY + 12 + depth * (h - horizonY + 45) + bobY;
+    const xSpread = 95 + depth * 490;
+    const cx = w / 2 + panX * (1 - depth * 0.4);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, z * 4.5);
+    ctx.drawImage(treeImg, cx - xSpread - size * 0.5, yBase - size, size, size);
+    ctx.drawImage(treeImg, cx + xSpread - size * 0.5, yBase - size, size, size);
+    ctx.restore();
+  }
 }
 
 function animateCockpit(now) {
@@ -356,6 +381,7 @@ function animateCockpit(now) {
       drawRoadZoom(w, h, horizonY, panX, bobY, 1 + p1 * 0.42, 1.0);
       drawRoadZoom(w, h, horizonY, panX, bobY, 1 + p2 * 0.42, a2 / Math.max(0.001, a1 + a2));
     }
+    drawTreeSequence(w, h, horizonY, panX, bobY);
   }
   ctx.restore();
 
@@ -384,7 +410,15 @@ function animateCockpit(now) {
 }
 requestAnimationFrame(animateCockpit);
 
+window.onAndroidBleState = (connected, msg) => {
+  setConnected(connected, msg);
+};
+
 els.connectBtn.addEventListener('click', async () => {
+  if (window.AndroidBle) {
+    window.AndroidBle.connect();
+    return;
+  }
   try {
     const device = await navigator.bluetooth.requestDevice({
       filters: [{ namePrefix: 'HH-CAR' }, { namePrefix: 'HH' }],
@@ -418,4 +452,10 @@ els.connectBtn.addEventListener('click', async () => {
   }
 });
 
-els.disconnectBtn.addEventListener('click', () => state.device?.gatt.disconnect());
+els.disconnectBtn.addEventListener('click', () => {
+  if (window.AndroidBle) {
+    window.AndroidBle.disconnect();
+    return;
+  }
+  state.device?.gatt.disconnect();
+});

@@ -24,19 +24,20 @@
     </header>
 
     <section class="nfs-stage">
-      <!-- Photorealistic Outside Highway Scene -->
+      <!-- Photorealistic Outside Highway + Tree Sequence -->
       <canvas id="roadCanvas" width="1280" height="440" class="windshield-canvas"></canvas>
       <div class="headlight-glow" id="headlightGlow"></div>
 
-      <!-- Photorealistic Supercar Interior (transparent windshield & side windows, pedals on right) -->
+      <!-- Photorealistic Supercar Interior (clean footwells, transparent windows) -->
       <img src="nfs-dash.png" alt="NFS Cockpit" class="dash-img" draggable="false">
 
-      <!-- Ganpati Idol Seated in Middle of Dashboard -->
+      <!-- Ganpati Idol Seated on Middle Dashboard with Contact Shadow -->
+      <div class="ganpati-shadow"></div>
       <img src="ganpati.png" alt="Ganpati" class="ganpati-idol" draggable="false">
 
       <!-- Left Dash Mode Pod -->
       <div class="left-mode-pod">
-        <span class="pod-lbl">SPEED</span>
+        <span class="pod-lbl">MODE</span>
         <div class="speed-pills">
           <button class="pill active" data-cmd="speed1" type="button">1</button>
           <button class="pill" data-cmd="speed2" type="button">2</button>
@@ -56,7 +57,7 @@
         </div>
       </div>
 
-      <!-- Photorealistic Steering Wheel (top/left/right yellow grips built into wheel) -->
+      <!-- Photorealistic Steering Wheel aligned dead-center on column hub -->
       <div id="wheelWrap" class="wheel-wrap" aria-label="Steering Wheel">
         <div id="steeringWheel" class="wheel-rotor">
           <img src="nfs-wheel.png" alt="Steering Wheel" class="wheel-img" draggable="false">
@@ -64,38 +65,47 @@
         <button class="wheel-horn" data-cmd="horn" type="button" title="Horn"></button>
       </div>
 
-      <!-- Center Touchscreen Infotainment Controls -->
+      <!-- Realistic CarPlay / Supercar Infotainment Head Unit -->
       <div class="infotainment">
-        <button class="touch-tile" id="lightBtn" data-cmd="lights" type="button">
-          <span class="tile-led" id="lightLed"></span>
-          <span>LIGHT: <b id="lightLbl">OFF</b></span>
-        </button>
-        <button class="touch-tile" id="musicBtn" data-cmd="music" type="button">
-          <span class="tile-led" id="musicLed"></span>
-          <span>MUSIC: <b id="musicLbl">OFF</b></span>
-        </button>
-        <div class="tile-pair">
-          <button class="touch-tile sm" data-cmd="musicPrev" type="button">⏮</button>
-          <button class="touch-tile sm" data-cmd="musicNext" type="button">⏭</button>
+        <div class="info-top">
+          <span class="info-brand">CARPLAY</span>
+          <span class="drive-tm" id="driveTime">00:00</span>
         </div>
-        <div class="tile-pair">
-          <button class="touch-tile sm" data-cmd="volDown" type="button">VOL −</button>
-          <button class="touch-tile sm" data-cmd="volUp" type="button">VOL +</button>
+        <div class="info-media-card" id="musicCard">
+          <button class="media-main" id="musicBtn" data-cmd="music" type="button">
+            <span class="eq-bars" id="eqBars"><i></i><i></i><i></i><i></i></span>
+            <span class="media-lbl">MUSIC <b id="musicLbl">OFF</b></span>
+          </button>
+          <div class="media-transport">
+            <button class="round-btn" data-cmd="musicPrev" type="button" title="Prev">⏮</button>
+            <button class="round-btn" data-cmd="volDown" type="button" title="Vol -">🔉</button>
+            <button class="round-btn" data-cmd="volUp" type="button" title="Vol +">🔊</button>
+            <button class="round-btn" data-cmd="musicNext" type="button" title="Next">⏭</button>
+          </div>
         </div>
-        <div class="tile-pair">
-          <button class="touch-tile sm" id="parkBtn" data-cmd="park" type="button">P · OFF</button>
-          <button class="touch-tile sm" id="swingBtn" data-cmd="swing" type="button">SWING</button>
+        <div class="info-quick">
+          <button class="quick-btn" id="lightBtn" data-cmd="lights" type="button">
+            <span class="tile-led" id="lightLed"></span>
+            <span>💡 <b id="lightLbl">OFF</b></span>
+          </button>
+          <button class="quick-btn" id="parkBtn" data-cmd="park" type="button">🅿 <b id="parkLbl">OFF</b></button>
+          <button class="quick-btn" id="swingBtn" data-cmd="swing" type="button">🌊</button>
         </div>
-        <div class="drive-tm" id="driveTime">00:00</div>
       </div>
 
       <!-- Console Red Engine/Stop Button -->
       <button class="console-stop" data-cmd="stop" type="button" title="Emergency Stop">STOP</button>
 
-      <!-- Co-Driver / Right Side Forward & Reverse Clutch Pedals -->
+      <!-- Independent Photorealistic Aluminum Pedals on Right / Co-Driver Side -->
       <div class="codriver-pedals">
-        <button class="pedal brake" data-cmd="backward" type="button">REV ▼</button>
-        <button class="pedal gas" data-cmd="forward" type="button">GAS ▲</button>
+        <button class="pedal-btn brake" data-cmd="backward" type="button" aria-label="Reverse Pedal">
+          <img src="pedal-rev.png" alt="Reverse Pedal" class="pedal-img" draggable="false">
+          <span class="pedal-tag">REV</span>
+        </button>
+        <button class="pedal-btn gas" data-cmd="forward" type="button" aria-label="Gas Pedal">
+          <img src="pedal-gas.png" alt="Gas Pedal" class="pedal-img" draggable="false">
+          <span class="pedal-tag">GAS</span>
+        </button>
       </div>
     </section>
 

@@ -1,0 +1,188 @@
+* { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #030508; color: #f8fafc; }
+.nfs-page { max-width: 1220px; margin: 0 auto; padding: 8px; display: grid; gap: 8px; }
+
+.hud-bar {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+  background: #0b0f17; border: 1px solid #1e293b; border-radius: 10px; padding: 7px 12px;
+}
+.brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.title { font-weight: 900; letter-spacing: 1px; font-size: 13px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+.dot.on { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+.badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.badge.on { background: #14532d; color: #86efac; }
+.badge.off { background: #450a0a; color: #fca5a5; }
+.hud-chip { padding: 2px 8px; border-radius: 6px; background: #131c31; border: 1px solid #334155; font-size: 11px; font-weight: 700; color: #38bdf8; }
+.hud-actions { display: flex; gap: 6px; }
+.btn { padding: 6px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
+.btn.primary { background: #2563eb; border-color: #3b82f6; }
+.btn.danger { background: #7f1d1d; border-color: #ef4444; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.nfs-stage {
+  position: relative; width: 100%; aspect-ratio: 16 / 9;
+  border-radius: 14px; overflow: hidden; border: 2px solid #1e293b; background: #050810;
+}
+.windshield-canvas {
+  position: absolute; left: 0; top: 0; width: 100%; height: 60%; z-index: 1; pointer-events: none;
+}
+.headlight-glow {
+  position: absolute; left: 0; top: 0; width: 100%; height: 60%; z-index: 1; pointer-events: none;
+  opacity: 0; transition: opacity 0.18s;
+  background:
+    radial-gradient(ellipse at 36% 96%, rgba(254, 240, 138, 0.52), transparent 50%),
+    radial-gradient(ellipse at 64% 96%, rgba(254, 240, 138, 0.52), transparent 50%);
+}
+.headlight-glow.on { opacity: 1; }
+.headlight-glow.flash { animation: beamFlash 0.36s infinite alternate; opacity: 1; }
+@keyframes beamFlash { from { opacity: 0.1; } to { opacity: 0.96; } }
+
+.dash-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 2;
+}
+
+/* Ganpati Idol seated physically on middle Alcantara dashboard */
+.ganpati-shadow {
+  position: absolute; left: 50%; top: 43.2%; transform: translateX(-50%); width: 6.4%; height: 2.2%;
+  z-index: 3; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.45) 55%, transparent 80%);
+}
+.ganpati-idol {
+  position: absolute; left: 50%; top: 35.8%; transform: translateX(-50%); width: 5.8%; aspect-ratio: 1 / 1;
+  object-fit: contain; z-index: 4; pointer-events: none;
+  filter: brightness(0.84) contrast(1.1) saturate(0.92) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.92));
+}
+
+/* Left Mode Pod (clear of steering wheel) */
+.left-mode-pod {
+  position: absolute; left: 10.5%; top: 53.5%; z-index: 6;
+  background: rgba(9, 13, 22, 0.88); border: 1px solid #334155; border-radius: 8px;
+  padding: 5px 7px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.pod-lbl { font-size: 8px; font-weight: 800; letter-spacing: 1px; color: #94a3b8; }
+.speed-pills { display: flex; gap: 4px; }
+.pill {
+  width: 24px; height: 24px; border-radius: 5px; border: 1px solid #475569;
+  background: #0f172a; color: #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.pill.active { background: #eab308; border-color: #fde047; color: #000; }
+
+/* Digital Gauge Overlay inside Binnacle */
+.gauge-screen {
+  position: absolute; left: 26.5%; top: 36.2%; width: 12.6%; z-index: 3;
+  background: rgba(5, 8, 15, 0.84); border-radius: 7px; padding: 3px 7px;
+  display: grid; gap: 2px; border: 1px solid rgba(56, 189, 248, 0.28);
+}
+.rpm-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
+.rpm-bar span { height: 4px; border-radius: 2px; background: #1e293b; }
+.rpm-bar span.lit-g { background: #22c55e; box-shadow: 0 0 5px #22c55e; }
+.rpm-bar span.lit-y { background: #facc15; box-shadow: 0 0 5px #facc15; }
+.rpm-bar span.lit-r { background: #ef4444; box-shadow: 0 0 5px #ef4444; }
+.gauge-row { display: flex; justify-content: space-between; align-items: center; }
+.kmh { font-size: 11px; font-weight: 800; color: #38bdf8; font-family: monospace; }
+.gear { font-size: 15px; font-weight: 900; color: #facc15; line-height: 1; }
+
+/* Independent Rotating Photorealistic Steering Wheel aligned on column hub */
+.wheel-wrap {
+  position: absolute; left: 22.55%; top: 38.8%; width: 20.5%; aspect-ratio: 1 / 1;
+  z-index: 5; touch-action: none; cursor: grab; display: grid; place-items: center;
+}
+.wheel-wrap:active { cursor: grabbing; }
+.wheel-rotor {
+  position: relative; width: 100%; height: 100%;
+  transition: transform 0.04s linear;
+}
+.wheel-img {
+  width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+  filter: drop-shadow(0 8px 16px rgba(0,0,0,0.85));
+}
+.wheel-horn {
+  position: absolute; width: 22%; height: 22%; border-radius: 50%;
+  background: transparent; border: 2px solid transparent; cursor: pointer;
+}
+.wheel-horn:hover { border-color: rgba(250, 204, 21, 0.55); }
+.wheel-horn:active { background: rgba(250, 204, 21, 0.2); }
+
+/* Realistic CarPlay / Supercar Infotainment Head Unit */
+.infotainment {
+  position: absolute; left: 51.1%; top: 52.2%; width: 7.3%; height: 18.2%; z-index: 5;
+  background: linear-gradient(160deg, rgba(14, 21, 36, 0.94), rgba(5, 9, 17, 0.96));
+  border-radius: 7px; padding: 4px; border: 1px solid rgba(56, 189, 248, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 3px;
+}
+.info-top { display: flex; justify-content: space-between; align-items: center; padding: 0 2px; }
+.info-brand { font-size: 6px; font-weight: 900; letter-spacing: 0.8px; color: #38bdf8; }
+.drive-tm { font-size: 7px; font-family: monospace; color: #94a3b8; }
+
+.info-media-card {
+  background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 5px; padding: 3px; display: flex; flex-direction: column; gap: 3px;
+}
+.media-main {
+  width: 100%; border: 0; border-radius: 4px; padding: 3px 4px; cursor: pointer;
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.35), rgba(14, 165, 233, 0.2));
+  color: #f8fafc; font-size: 7px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+}
+.media-main.active { background: linear-gradient(90deg, #0284c7, #2563eb); box-shadow: 0 0 8px rgba(56, 189, 248, 0.45); }
+.eq-bars { display: inline-flex; align-items: flex-end; gap: 1px; height: 8px; }
+.eq-bars i { display: block; width: 2px; height: 3px; background: #94a3b8; border-radius: 1px; }
+.eq-bars.on i { background: #4ade80; animation: eqBounce 0.5s infinite alternate; }
+.eq-bars.on i:nth-child(2) { animation-delay: 0.15s; }
+.eq-bars.on i:nth-child(3) { animation-delay: 0.3s; }
+.eq-bars.on i:nth-child(4) { animation-delay: 0.1s; }
+@keyframes eqBounce { from { height: 2px; } to { height: 8px; } }
+
+.media-transport { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+.round-btn {
+  border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 999px; background: rgba(15, 23, 42, 0.85);
+  color: #e2e8f0; font-size: 7px; padding: 2px 0; cursor: pointer;
+}
+.round-btn:active { transform: scale(0.9); background: #1e293b; }
+
+.info-quick { display: grid; grid-template-columns: 1.4fr 1.1fr 0.7fr; gap: 2px; }
+.quick-btn {
+  border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 4px; background: rgba(15, 23, 42, 0.9);
+  color: #e2e8f0; font-size: 6.5px; font-weight: 800; padding: 3px 1px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 2px;
+}
+.quick-btn.active { background: #0369a1; border-color: #38bdf8; color: #fff; }
+.tile-led { width: 4px; height: 4px; border-radius: 50%; background: #475569; }
+.tile-led.on { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+
+.console-stop {
+  position: absolute; left: 53.3%; top: 72.8%; width: 2.5%; aspect-ratio: 1 / 1; z-index: 6;
+  border-radius: 50%; border: 2px solid #fca5a5; background: rgba(220, 38, 38, 0.9);
+  color: #fff; font-size: 6.5px; font-weight: 900; cursor: pointer; padding: 0;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.75);
+}
+.console-stop:active { transform: scale(0.9); }
+
+/* Independent Photorealistic Aluminum Pedals on Right / Co-Driver Side (NO boxes) */
+.codriver-pedals {
+  position: absolute; left: 61%; top: 64%; width: 20%; height: 26%; z-index: 6;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end;
+}
+.pedal-btn {
+  position: relative; width: 100%; height: 100%; padding: 0; border: 0; background: transparent;
+  cursor: pointer; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  transition: transform 0.07s ease-out, filter 0.07s ease-out;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.88));
+}
+.pedal-img { width: 100%; height: 92%; object-fit: contain; pointer-events: none; }
+.pedal-tag {
+  position: absolute; bottom: 6%; padding: 1px 6px; border-radius: 4px;
+  background: rgba(2, 6, 23, 0.78); color: #e2e8f0; font-size: 9px; font-weight: 900; letter-spacing: 0.8px;
+  pointer-events: none;
+}
+.pedal-btn.active {
+  transform: perspective(240px) rotateX(26deg) translateY(7px) scale(0.95);
+}
+.pedal-btn.gas.active { filter: drop-shadow(0 0 14px rgba(34, 197, 94, 0.85)); }
+.pedal-btn.brake.active { filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.85)); }
+
+.log-drawer { position: fixed; bottom: 8px; right: 8px; width: 360px; max-width: 95vw; z-index: 30; background: #0d1117; border: 1px solid #334155; border-radius: 10px; padding: 8px; }
+.log-drawer.hidden { display: none; }
+.log { background: #020617; border-radius: 6px; padding: 8px; height: 140px; overflow: auto; font-size: 11px; margin: 0; }
