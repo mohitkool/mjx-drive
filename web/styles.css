@@ -1,156 +1,132 @@
 * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #030508; color: #f8fafc; overflow-x: hidden; }
-.nfs-cockpit { height: 100vh; min-height: 580px; display: flex; flex-direction: column; position: relative; }
+body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #030508; color: #f8fafc; }
+.nfs-page { max-width: 1220px; margin: 0 auto; padding: 8px; display: grid; gap: 8px; }
 
 .hud-bar {
-  position: absolute; top: 8px; left: 10px; right: 10px; z-index: 20;
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
-  background: rgba(9, 13, 22, 0.78); backdrop-filter: blur(8px);
-  border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 10px; padding: 6px 12px;
+  background: #0b0f17; border: 1px solid #1e293b; border-radius: 10px; padding: 7px 12px;
 }
 .brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.title { font-weight: 900; letter-spacing: 1.2px; font-size: 13px; }
+.title { font-weight: 900; letter-spacing: 1px; font-size: 13px; }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
 .dot.on { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
 .badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
 .badge.on { background: #14532d; color: #86efac; }
 .badge.off { background: #450a0a; color: #fca5a5; }
-.hud-chip { padding: 2px 8px; border-radius: 6px; background: #0f172a; border: 1px solid #334155; font-size: 11px; font-weight: 700; color: #38bdf8; }
+.hud-chip { padding: 2px 8px; border-radius: 6px; background: #131c31; border: 1px solid #334155; font-size: 11px; font-weight: 700; color: #38bdf8; }
 .hud-actions { display: flex; gap: 6px; }
 .btn { padding: 6px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
 .btn.primary { background: #2563eb; border-color: #3b82f6; }
 .btn.danger { background: #7f1d1d; border-color: #ef4444; }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* Top 55%: First-Person Windshield */
-.windshield { position: relative; flex: 1.15; min-height: 250px; overflow: hidden; background: #09101d; }
-#roadCanvas { width: 100%; height: 100%; display: block; }
+/* 16:9 Photorealistic NFS Stage */
+.nfs-stage {
+  position: relative; width: 100%; aspect-ratio: 16 / 9;
+  border-radius: 14px; overflow: hidden; border: 2px solid #1e293b; background: #050810;
+}
+.windshield-canvas {
+  position: absolute; left: 10%; top: 2%; width: 80%; height: 44%; z-index: 1; pointer-events: none;
+}
 .headlight-glow {
-  position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.2s;
+  position: absolute; left: 10%; top: 2%; width: 80%; height: 44%; z-index: 2; pointer-events: none;
+  opacity: 0; transition: opacity 0.18s;
   background:
-    radial-gradient(ellipse at 32% 100%, rgba(254, 240, 138, 0.52), transparent 55%),
-    radial-gradient(ellipse at 68% 100%, rgba(254, 240, 138, 0.52), transparent 55%);
+    radial-gradient(ellipse at 32% 100%, rgba(254, 240, 138, 0.56), transparent 55%),
+    radial-gradient(ellipse at 68% 100%, rgba(254, 240, 138, 0.56), transparent 55%);
 }
 .headlight-glow.on { opacity: 1; }
 .headlight-glow.flash { animation: beamFlash 0.36s infinite alternate; opacity: 1; }
-@keyframes beamFlash { from { opacity: 0.1; } to { opacity: 0.95; } }
+@keyframes beamFlash { from { opacity: 0.1; } to { opacity: 0.96; } }
 
-.rear-mirror {
-  position: absolute; top: 52px; left: 50%; transform: translateX(-50%);
-  width: 140px; height: 28px; border-radius: 8px;
-  background: linear-gradient(180deg, #1e293b, #020617); border: 2px solid #475569;
-  display: grid; place-items: center; font-size: 9px; font-weight: 800; color: #64748b; letter-spacing: 1px;
-  box-shadow: 0 6px 14px rgba(0,0,0,0.7);
-}
-.pillar-left, .pillar-right {
-  position: absolute; top: 0; bottom: 0; width: 34px; pointer-events: none;
-  background: linear-gradient(90deg, #07090e, #2b313e 45%, #07090e);
-}
-.pillar-left { left: -8px; transform: skewX(-10deg); }
-.pillar-right { right: -8px; transform: skewX(10deg); }
-
-/* Bottom 45%: Curved 3D Dashboard */
-.dash-console {
-  position: relative; z-index: 5;
-  display: grid; grid-template-columns: 170px 1fr 220px; gap: 12px; padding: 14px 18px 10px;
-  border-top: 4px solid #2b3240;
-  border-radius: 26px 26px 0 0; margin-top: -18px;
-  background:
-    radial-gradient(ellipse at 50% 0%, #1c2331 0%, #0b0e15 70%),
-    repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0 4px, transparent 4px 8px);
-  box-shadow: 0 -14px 30px rgba(0,0,0,0.85);
-}
-@media (max-width: 780px) {
-  .dash-console { grid-template-columns: 1fr; margin-top: 0; border-radius: 0; }
+/* Cut out windshield trapezoid (preserving rearview mirror + A-pillars) */
+.dash-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 2;
+  clip-path: polygon(
+    0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%,
+    12% 10%, 19% 43%, 41% 42%, 62% 43%, 81% 43%, 88% 10%,
+    58% 6%, 58% 22%, 42% 22%, 42% 6%, 12% 10%
+  );
 }
 
-.pod { display: flex; flex-direction: column; gap: 10px; justify-content: center; align-items: center; }
-
-.switch-housing {
-  width: 100%; background: linear-gradient(180deg, #161c26, #0a0d13);
-  border: 2px solid #2d3544; border-radius: 12px; padding: 8px 10px;
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-  box-shadow: inset 0 2px 6px rgba(0,0,0,0.85);
+/* Stationary Digital Gauge Overlay inside Binnacle */
+.gauge-screen {
+  position: absolute; left: 24.5%; top: 43.2%; width: 16.2%; z-index: 3;
+  background: rgba(5, 8, 15, 0.86); border-radius: 8px; padding: 4px 6px;
+  display: grid; gap: 3px; border: 1px solid rgba(56, 189, 248, 0.28);
 }
-.switch-housing.compact { flex: 1; }
-.sw-header { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 800; color: #a3e635; letter-spacing: 1px; }
-.led { width: 9px; height: 9px; border-radius: 50%; background: #334155; }
-.led.on { background: #4ade80; box-shadow: 0 0 10px #4ade80; }
-.metal-toggle {
-  width: 48px; height: 48px; border-radius: 50%; border: 3px solid #475569;
-  background: radial-gradient(circle, #334155, #0f172a); cursor: pointer; display: grid; place-items: center;
+.rpm-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
+.rpm-bar span { height: 4px; border-radius: 2px; background: #1e293b; }
+.rpm-bar span.lit-g { background: #22c55e; box-shadow: 0 0 5px #22c55e; }
+.rpm-bar span.lit-y { background: #facc15; box-shadow: 0 0 5px #facc15; }
+.rpm-bar span.lit-r { background: #ef4444; box-shadow: 0 0 5px #ef4444; }
+.gauge-row { display: flex; justify-content: space-between; align-items: center; }
+.kmh { font-size: 13px; font-weight: 800; color: #38bdf8; font-family: monospace; }
+.gear { font-size: 17px; font-weight: 900; color: #facc15; line-height: 1; }
+.speed-pills { display: flex; gap: 2px; }
+.pill {
+  width: 17px; height: 17px; border-radius: 3px; border: 1px solid #475569;
+  background: #0f172a; color: #94a3b8; font-size: 9px; font-weight: 800; cursor: pointer; padding: 0;
 }
-.toggle-slot { width: 16px; height: 30px; border-radius: 8px; background: #020617; position: relative; }
-.toggle-lever {
-  position: absolute; left: 2px; right: 2px; height: 16px; bottom: 2px; border-radius: 6px;
-  background: linear-gradient(180deg, #e2e8f0, #64748b); transition: transform 0.14s ease, background 0.14s;
-}
-.metal-toggle.active .toggle-lever { transform: translateY(-10px); background: linear-gradient(180deg, #fef08a, #94a3b8); }
-.sw-state { font-size: 10px; font-weight: 800; color: #cbd5e1; }
-
-.push-kill {
-  width: 62px; height: 62px; border-radius: 50%; border: 4px solid #450a0a; cursor: pointer;
-  background: radial-gradient(circle at 35% 30%, #f87171, #dc2626 60%, #7f1d1d);
-  color: #fff; font-weight: 900; font-size: 12px;
-  box-shadow: 0 6px 0 #450a0a, 0 10px 16px rgba(0,0,0,0.75); transition: transform 0.06s, box-shadow 0.06s;
-}
-.push-kill:active { transform: translateY(4px); box-shadow: 0 2px 0 #450a0a; }
-
-.mini-row { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.tactile-btn {
-  padding: 8px 4px; border-radius: 8px; border: 1px solid #334155;
-  background: linear-gradient(180deg, #1e293b, #0f172a); color: #e2e8f0;
-  font-size: 10px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 0 #020617;
-}
-.tactile-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #020617; }
-.tactile-btn.active { background: linear-gradient(180deg, #0284c7, #0369a1); border-color: #38bdf8; color: #fff; }
-
-.media-cluster { width: 100%; display: flex; gap: 8px; }
-.vol-rocker {
-  width: 72px; background: #0b0e14; border: 2px solid #2d3544; border-radius: 12px;
-  overflow: hidden; display: flex; flex-direction: column; align-items: center; transition: transform 0.08s;
-}
-.vol-rocker.tilt-up { transform: perspective(200px) rotateX(15deg); }
-.vol-rocker.tilt-down { transform: perspective(200px) rotateX(-15deg); }
-.rocker-half { width: 100%; padding: 9px; border: 0; background: #161c26; color: #f8fafc; font-size: 16px; font-weight: 900; cursor: pointer; }
-.rocker-half:active { background: #2563eb; }
-.rocker-mid { font-size: 9px; font-weight: 800; color: #a3e635; padding: 2px 0; }
-
-/* Driver Bay: Stationary Gauges + Independent Rotating Wheel */
-.driver-bay { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 270px; }
-.gauge-hood {
-  position: relative; z-index: 1; display: flex; align-items: center; gap: 10px;
-  background: #060910; border: 2px solid #2d3544; border-radius: 40px 40px 12px 12px;
-  padding: 8px 16px; margin-bottom: -58px; box-shadow: inset 0 4px 14px rgba(0,0,0,0.9);
-}
-.dial-gauge { width: 78px; height: 78px; }
-.dial-svg { width: 100%; height: 100%; }
-.center-screen { text-align: center; display: grid; gap: 3px; min-width: 74px; }
-.gear-val { font-size: 24px; font-weight: 900; color: #facc15; line-height: 1; }
-.drive-tm { font-size: 11px; font-family: monospace; color: #94a3b8; }
-.speed-pills { display: flex; gap: 3px; justify-content: center; }
-.pill { width: 22px; height: 20px; border-radius: 4px; border: 1px solid #475569; background: #131822; color: #94a3b8; font-size: 10px; font-weight: 800; cursor: pointer; padding: 0; }
 .pill.active { background: #eab308; border-color: #fde047; color: #000; }
 
-.wheel-wrap { position: relative; z-index: 2; width: 230px; height: 230px; touch-action: none; cursor: grab; display: grid; place-items: center; }
+/* Independent Rotating Photorealistic Steering Wheel */
+.wheel-wrap {
+  position: absolute; left: 19.8%; top: 43.5%; width: 22.2%; aspect-ratio: 1 / 1;
+  z-index: 5; touch-action: none; cursor: grab; display: grid; place-items: center;
+}
 .wheel-wrap:active { cursor: grabbing; }
-.wheel-svg { width: 100%; height: 100%; transition: transform 0.05s linear; filter: drop-shadow(0 10px 18px rgba(0,0,0,0.9)); }
+.wheel-img {
+  width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+  transition: transform 0.05s linear;
+  filter: drop-shadow(0 8px 16px rgba(0,0,0,0.85));
+}
 .wheel-horn {
-  position: absolute; bottom: 26px; width: 32px; height: 32px; border-radius: 50%;
-  border: 2px solid #475569; background: #1e293b; cursor: pointer; font-size: 13px; box-shadow: 0 3px 0 #020617;
+  position: absolute; width: 22%; height: 22%; border-radius: 50%;
+  background: transparent; border: 2px solid transparent; cursor: pointer;
 }
-.wheel-horn:active { transform: translateY(2px); }
+.wheel-horn:hover { border-color: rgba(250, 204, 21, 0.55); }
+.wheel-horn:active { background: rgba(250, 204, 21, 0.2); }
 
-/* Pedals */
-.pedal-row { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.metal-pedal {
-  height: 58px; border-radius: 10px; border: 2px solid #475569; cursor: pointer; touch-action: none;
-  background: linear-gradient(180deg, #334155, #1e293b); color: #f8fafc; font-weight: 900; font-size: 13px;
-  box-shadow: 0 5px 0 #0f172a, 0 8px 14px rgba(0,0,0,0.8); transition: transform 0.06s, box-shadow 0.06s;
+/* Center Touchscreen Infotainment */
+.infotainment {
+  position: absolute; left: 49.8%; top: 56.2%; width: 7.2%; height: 18.8%; z-index: 5;
+  background: rgba(6, 10, 18, 0.88); border-radius: 6px; padding: 4px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 2px;
 }
-.metal-pedal.brake { border-color: #ef4444; }
-.metal-pedal.gas { border-color: #22c55e; }
-.metal-pedal.active { transform: perspective(180px) rotateX(18deg) translateY(3px); box-shadow: 0 2px 0 #0f172a; filter: brightness(1.25); }
+.touch-tile {
+  width: 100%; border: 1px solid #334155; border-radius: 4px; background: #131c31;
+  color: #e2e8f0; font-size: 8px; font-weight: 800; padding: 3px 2px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+}
+.touch-tile:active { transform: scale(0.95); }
+.touch-tile.active { background: #0369a1; border-color: #38bdf8; color: #fff; }
+.tile-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.tile-led { width: 5px; height: 5px; border-radius: 50%; background: #475569; }
+.tile-led.on { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+.drive-tm { text-align: center; font-size: 8px; font-family: monospace; color: #64748b; }
+
+/* Console Red Engine/Stop Button */
+.console-stop {
+  position: absolute; left: 51.3%; top: 82.2%; width: 2.5%; aspect-ratio: 1 / 1; z-index: 6;
+  border-radius: 50%; border: 2px solid #fca5a5; background: rgba(220, 38, 38, 0.78);
+  color: #fff; font-size: 7px; font-weight: 900; cursor: pointer; padding: 0;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.7);
+}
+.console-stop:active { transform: scale(0.9); }
+
+/* Footwell Metal Pedals */
+.pedal {
+  position: absolute; z-index: 6; cursor: pointer; touch-action: none;
+  border-radius: 6px; border: 2px solid rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.45); color: #fff; font-size: 10px; font-weight: 900;
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px;
+  transition: transform 0.06s, border-color 0.1s;
+}
+.pedal.brake { left: 37.2%; top: 73.5%; width: 3.6%; height: 11.5%; border-color: rgba(239, 68, 68, 0.65); }
+.pedal.gas { left: 41.6%; top: 73.5%; width: 3.4%; height: 18%; border-color: rgba(34, 197, 94, 0.65); }
+.pedal.active { transform: perspective(180px) rotateX(22deg) translateY(3px); background: rgba(34, 197, 94, 0.35); }
+.pedal.brake.active { background: rgba(239, 68, 68, 0.35); }
 
 .log-drawer { position: fixed; bottom: 8px; right: 8px; width: 360px; max-width: 95vw; z-index: 30; background: #0d1117; border: 1px solid #334155; border-radius: 10px; padding: 8px; }
 .log-drawer.hidden { display: none; }

@@ -3,12 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>mjx-driver · First-Person Cockpit</title>
+  <title>mjx-driver · NFS Cockpit</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="nfs-cockpit" id="cockpitRoot">
-    <!-- Top Floating BLE HUD -->
+  <main class="nfs-page">
     <header class="hud-bar">
       <div class="brand">
         <span class="dot" id="connDot"></span>
@@ -24,119 +23,68 @@
       </div>
     </header>
 
-    <!-- Full First-Person Windshield (NFS Perspective Road + Hood + Mirrors) -->
-    <section class="windshield">
-      <canvas id="roadCanvas" width="1280" height="460"></canvas>
+    <section class="nfs-stage">
+      <!-- Animated NFS Highway + Headlight Beams behind Windshield -->
+      <canvas id="roadCanvas" width="1280" height="420" class="windshield-canvas"></canvas>
       <div class="headlight-glow" id="headlightGlow"></div>
-      <div class="rear-mirror"><span id="mirrorLabel">REAR VIEW</span></div>
-      <div class="pillar-left"></div>
-      <div class="pillar-right"></div>
-    </section>
 
-    <!-- Sculpted 3D Curved Dashboard -->
-    <section class="dash-console">
-      <!-- Left Dash Pod: Lights Toggle + Red Kill + Park/Swing -->
-      <div class="pod left-pod">
-        <div class="switch-housing">
-          <div class="sw-header"><span>LIGHTS</span><span class="led" id="lightLed"></span></div>
-          <button class="metal-toggle" id="lightBtn" data-cmd="lights" type="button" aria-label="Lights">
-            <span class="toggle-slot"><span class="toggle-lever"></span></span>
-          </button>
-          <div class="sw-state" id="lightLbl">OFF</div>
+      <!-- Photorealistic Supercar Interior (windshield cut out cleanly) -->
+      <img src="nfs-dash.jpg" alt="NFS Cockpit" class="dash-img" draggable="false">
+
+      <!-- Stationary Digital Gauge Cluster inside Binnacle -->
+      <div class="gauge-screen">
+        <div class="rpm-bar" id="rpmBar">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
         </div>
-        <button class="push-kill" data-cmd="stop" type="button">STOP</button>
-        <div class="mini-row">
-          <button class="tactile-btn" id="parkBtn" data-cmd="park" type="button">P · OFF</button>
-          <button class="tactile-btn" id="swingBtn" data-cmd="swing" type="button">SWING</button>
+        <div class="gauge-row">
+          <span class="kmh" id="kmhText">0</span>
+          <span class="gear" id="gearIndicator">N</span>
+          <div class="speed-pills">
+            <button class="pill active" data-cmd="speed1" type="button">1</button>
+            <button class="pill" data-cmd="speed2" type="button">2</button>
+            <button class="pill" data-cmd="speed3" type="button">3</button>
+          </div>
         </div>
       </div>
 
-      <!-- Center Driver Bay: Stationary Dual-Gauge Cluster + Independent Rotating Wheel -->
-      <div class="driver-bay">
-        <div class="gauge-hood">
-          <div class="dial-gauge">
-            <svg viewBox="0 0 100 100" class="dial-svg">
-              <circle cx="50" cy="50" r="44" fill="#05080f" stroke="#334155" stroke-width="3"/>
-              <path d="M18 76 A 38 38 0 1 1 82 76" fill="none" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
-              <path d="M68 20 A 38 38 0 0 1 82 76" fill="none" stroke="#ef4444" stroke-width="6" stroke-linecap="round"/>
-              <line id="rpmNeedle" x1="50" y1="50" x2="22" y2="72" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
-              <circle cx="50" cy="50" r="5" fill="#e2e8f0"/>
-              <text x="50" y="76" text-anchor="middle" fill="#64748b" font-size="9" font-weight="700">RPM</text>
-            </svg>
-          </div>
-          <div class="center-screen">
-            <div class="gear-val" id="gearIndicator">N</div>
-            <div class="speed-pills">
-              <button class="pill active" data-cmd="speed1" type="button">1</button>
-              <button class="pill" data-cmd="speed2" type="button">2</button>
-              <button class="pill" data-cmd="speed3" type="button">3</button>
-            </div>
-            <div class="drive-tm" id="driveTime">00:00</div>
-          </div>
-          <div class="dial-gauge">
-            <svg viewBox="0 0 100 100" class="dial-svg">
-              <circle cx="50" cy="50" r="44" fill="#05080f" stroke="#334155" stroke-width="3"/>
-              <path d="M18 76 A 38 38 0 1 1 82 76" fill="none" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
-              <line id="spdNeedle" x1="50" y1="50" x2="22" y2="72" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
-              <circle cx="50" cy="50" r="5" fill="#e2e8f0"/>
-              <text id="kmhText" x="50" y="76" text-anchor="middle" fill="#facc15" font-size="11" font-weight="800">0</text>
-            </svg>
-          </div>
-        </div>
-
-        <div id="wheelWrap" class="wheel-wrap" aria-label="Steering Wheel">
-          <svg id="steeringWheel" viewBox="0 0 280 280" class="wheel-svg">
-            <defs>
-              <linearGradient id="spokeGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#475569"/>
-                <stop offset="100%" stop-color="#1e293b"/>
-              </linearGradient>
-            </defs>
-            <!-- Outer sculpted leather rim (transparent center so gauges show behind!) -->
-            <circle cx="140" cy="140" r="112" fill="none" stroke="#0b0e14" stroke-width="30"/>
-            <circle cx="140" cy="140" r="112" fill="none" stroke="#222834" stroke-width="24"/>
-            <circle cx="140" cy="140" r="102" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 4"/>
-            <!-- Yellow 12 o'clock racing stripe -->
-            <path d="M131 28 H149" stroke="#facc15" stroke-width="26"/>
-            <!-- Thumb grips -->
-            <path d="M36 105 Q28 140 36 175" fill="none" stroke="#161b24" stroke-width="10" stroke-linecap="round"/>
-            <path d="M244 105 Q252 140 244 175" fill="none" stroke="#161b24" stroke-width="10" stroke-linecap="round"/>
-            <!-- Brushed metal spokes -->
-            <path d="M34 140 H100 M180 140 H246 M140 180 V246" stroke="url(#spokeGrad)" stroke-width="22" stroke-linecap="round"/>
-            <!-- Center horn boss -->
-            <circle cx="140" cy="140" r="40" fill="#11151d" stroke="#475569" stroke-width="4"/>
-            <circle cx="140" cy="140" r="30" fill="#090c11" stroke="#334155" stroke-width="2"/>
-            <text x="140" y="145" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="900">MJX</text>
-          </svg>
-          <button class="wheel-horn" data-cmd="horn" type="button" title="Horn">📢</button>
-        </div>
+      <!-- Photorealistic Isolated Steering Wheel (only wheel rotates!) -->
+      <div id="wheelWrap" class="wheel-wrap" aria-label="Steering Wheel">
+        <img id="steeringWheel" src="nfs-wheel.png" alt="Steering Wheel" class="wheel-img" draggable="false">
+        <button class="wheel-horn" data-cmd="horn" type="button" title="Horn"></button>
       </div>
 
-      <!-- Right Dash Pod: Music Toggle + Track + Vol Rocker + Pedals -->
-      <div class="pod right-pod">
-        <div class="media-cluster">
-          <div class="switch-housing compact">
-            <div class="sw-header"><span>MUSIC</span><span class="led" id="musicLed"></span></div>
-            <button class="metal-toggle" id="musicBtn" data-cmd="music" type="button" aria-label="Music">
-              <span class="toggle-slot"><span class="toggle-lever"></span></span>
-            </button>
-            <div class="sw-state" id="musicLbl">OFF</div>
-          </div>
-          <div class="vol-rocker" id="volRocker">
-            <button class="rocker-half up" data-cmd="volUp" type="button">+</button>
-            <div class="rocker-mid">VOL</div>
-            <button class="rocker-half down" data-cmd="volDown" type="button">−</button>
-          </div>
+      <!-- Center Touchscreen Infotainment Controls -->
+      <div class="infotainment">
+        <button class="touch-tile" id="lightBtn" data-cmd="lights" type="button">
+          <span class="tile-led" id="lightLed"></span>
+          <span>LIGHT: <b id="lightLbl">OFF</b></span>
+        </button>
+        <button class="touch-tile" id="musicBtn" data-cmd="music" type="button">
+          <span class="tile-led" id="musicLed"></span>
+          <span>MUSIC: <b id="musicLbl">OFF</b></span>
+        </button>
+        <div class="tile-pair">
+          <button class="touch-tile sm" data-cmd="musicPrev" type="button">⏮</button>
+          <button class="touch-tile sm" data-cmd="musicNext" type="button">⏭</button>
         </div>
-        <div class="mini-row">
-          <button class="tactile-btn" data-cmd="musicPrev" type="button">⏮ PREV</button>
-          <button class="tactile-btn" data-cmd="musicNext" type="button">NEXT ⏭</button>
+        <div class="tile-pair">
+          <button class="touch-tile sm" data-cmd="volDown" type="button">VOL −</button>
+          <button class="touch-tile sm" data-cmd="volUp" type="button">VOL +</button>
         </div>
-        <div class="pedal-row">
-          <button class="metal-pedal brake" data-cmd="backward" type="button">REV ▼</button>
-          <button class="metal-pedal gas" data-cmd="forward" type="button">GAS ▲</button>
+        <div class="tile-pair">
+          <button class="touch-tile sm" id="parkBtn" data-cmd="park" type="button">P · OFF</button>
+          <button class="touch-tile sm" id="swingBtn" data-cmd="swing" type="button">SWING</button>
         </div>
+        <div class="drive-tm" id="driveTime">00:00</div>
       </div>
+
+      <!-- Console Red Engine/Stop Button -->
+      <button class="console-stop" data-cmd="stop" type="button" title="Emergency Stop">STOP</button>
+
+      <!-- Footwell Metal Pedals -->
+      <button class="pedal brake" data-cmd="backward" type="button">REV</button>
+      <button class="pedal gas" data-cmd="forward" type="button">GAS</button>
     </section>
 
     <div class="log-drawer hidden" id="logDrawer">

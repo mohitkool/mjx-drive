@@ -70,17 +70,14 @@ const els = {
   steerHud: document.getElementById('steerHud'),
   motionBadge: document.getElementById('motionBadge'),
   gearIndicator: document.getElementById('gearIndicator'),
+  kmhText: document.getElementById('kmhText'),
   driveTime: document.getElementById('driveTime'),
   headlightGlow: document.getElementById('headlightGlow'),
   lightLed: document.getElementById('lightLed'),
   lightLbl: document.getElementById('lightLbl'),
   musicLed: document.getElementById('musicLed'),
   musicLbl: document.getElementById('musicLbl'),
-  volRocker: document.getElementById('volRocker'),
-  rpmNeedle: document.getElementById('rpmNeedle'),
-  spdNeedle: document.getElementById('spdNeedle'),
-  kmhText: document.getElementById('kmhText'),
-  mirrorLabel: document.getElementById('mirrorLabel'),
+  rpmSpans: Array.from(document.querySelectorAll('#rpmBar span')),
   canvas: document.getElementById('roadCanvas'),
   logOutput: document.getElementById('logOutput'),
 };
@@ -132,7 +129,6 @@ function syncDriveLoop() {
   };
   els.gearIndicator.textContent = state.parkOn ? 'P' : labels[key];
   els.motionBadge.textContent = key === 'stop' ? 'IDLE' : key.toUpperCase();
-  els.mirrorLabel.textContent = state.throttle < 0 ? 'REVERSING' : 'REAR VIEW';
 
   if (key === 'stop') {
     if (state.timer) {
@@ -197,7 +193,7 @@ els.wheelWrap.addEventListener('wheel', (e) => {
   wheelIdleTimer = setTimeout(() => setSteerAngle(0), 550);
 }, { passive: false });
 
-document.querySelectorAll('.metal-pedal').forEach((btn) => {
+document.querySelectorAll('.pedal').forEach((btn) => {
   const dir = btn.dataset.cmd === 'forward' ? 1 : -1;
   btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -217,7 +213,7 @@ document.querySelectorAll('.metal-pedal').forEach((btn) => {
   btn.addEventListener('pointerleave', release);
 });
 
-document.querySelector('.push-kill').addEventListener('click', () => {
+document.querySelector('.console-stop').addEventListener('click', () => {
   state.throttle = 0;
   setSteerAngle(0);
   if (state.timer) { clearInterval(state.timer); state.timer = null; }
@@ -271,17 +267,7 @@ document.getElementById('swingBtn').addEventListener('click', (e) => {
   tx(state.swingOn ? COMMANDS.swingOn : COMMANDS.swingOff);
 });
 
-document.querySelectorAll('.rocker-half').forEach((btn) => {
-  btn.addEventListener('pointerdown', () => {
-    els.volRocker.classList.add(btn.classList.contains('up') ? 'tilt-up' : 'tilt-down');
-    tx(COMMANDS[btn.dataset.cmd]);
-  });
-  const clearTilt = () => els.volRocker.classList.remove('tilt-up', 'tilt-down');
-  btn.addEventListener('pointerup', clearTilt);
-  btn.addEventListener('pointerleave', clearTilt);
-});
-
-document.querySelectorAll('[data-cmd="horn"], [data-cmd="musicPrev"], [data-cmd="musicNext"]')
+document.querySelectorAll('[data-cmd="horn"], [data-cmd="musicPrev"], [data-cmd="musicNext"], [data-cmd="volUp"], [data-cmd="volDown"]')
   .forEach((btn) => btn.addEventListener('click', () => tx(COMMANDS[btn.dataset.cmd])));
 
 els.logToggleBtn.addEventListener('click', () => els.logDrawer.classList.toggle('hidden'));
@@ -303,12 +289,6 @@ window.addEventListener('keyup', (e) => {
   else if ((k === 'd' || k === 'arrowright') && state.angle > 0) setSteerAngle(0);
 });
 
-function setNeedle(lineEl, ratio) {
-  const rad = ((135 + ratio * 270) * Math.PI) / 180;
-  lineEl.setAttribute('x2', (50 + Math.cos(rad) * 34).toFixed(1));
-  lineEl.setAttribute('y2', (50 + Math.sin(rad) * 34).toFixed(1));
-}
-
 function animateCockpit(now) {
   const dt = Math.min(0.1, (now - state.lastTick) / 1000);
   state.lastTick = now;
@@ -316,13 +296,15 @@ function animateCockpit(now) {
   const speedFactor = state.throttle * (0.7 + state.speedLevel * 0.55);
   state.roadOffset = (state.roadOffset + speedFactor * dt * 16 + 100) % 1;
 
-  const targetRpm = state.throttle !== 0 ? (0.35 + state.speedLevel * 0.2) : (state.steer !== 0 ? 0.2 : 0);
+  const targetRpm = state.throttle !== 0 ? (3.5 + state.speedLevel * 2.1) : (state.steer !== 0 ? 2.5 : 0);
   const targetKmh = state.throttle !== 0 ? state.speedLevel * 12 : 0;
   state.rpm += (targetRpm - state.rpm) * Math.min(1, dt * 8);
   state.kmh += (targetKmh - state.kmh) * Math.min(1, dt * 6);
-  setNeedle(els.rpmNeedle, state.rpm);
-  setNeedle(els.spdNeedle, state.kmh / 45);
-  els.kmhText.textContent = Math.round(state.kmh);
+  const lit = Math.round(state.rpm);
+  els.rpmSpans.forEach((sp, i) => {
+    sp.className = i < lit ? (i < 4 ? 'lit-g' : i < 7 ? 'lit-y' : 'lit-r') : '';
+  });
+  els.kmhText.textContent = `${Math.round(state.kmh)}`;
 
   if (state.throttle !== 0) {
     state.driveMs += dt * 1000;
@@ -332,36 +314,27 @@ function animateCockpit(now) {
 
   const w = els.canvas.width;
   const h = els.canvas.height;
-  const horizon = h * 0.43;
+  const horizon = h * 0.45;
   const curve = (state.angle / 90) * 190;
-  const vib = state.throttle !== 0 ? Math.sin(now * 0.05) * 1.5 : 0;
 
-  // Sky & Distant Horizon
   const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-  sky.addColorStop(0, state.lightMode > 0 ? '#060c1a' : '#0f172a');
+  sky.addColorStop(0, state.lightMode > 0 ? '#040814' : '#0b1324');
   sky.addColorStop(1, state.lightMode > 0 ? '#172554' : '#334155');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, horizon);
 
-  // Mountain silhouettes shifting opposite steering
-  ctx.fillStyle = '#0f172a';
-  ctx.beginPath();
-  ctx.moveTo(0, horizon);
-  for (let x = 0; x <= w; x += 80) {
-    const peak = Math.sin((x - curve * 0.4) * 0.012) * 24 + Math.cos(x * 0.025) * 14;
-    ctx.lineTo(x, horizon - 18 - Math.abs(peak));
+  // City skyline silhouettes
+  ctx.fillStyle = '#090f1d';
+  for (let x = -40; x < w + 40; x += 38) {
+    const bh = 16 + ((x * 17) % 38);
+    ctx.fillRect(x - curve * 0.25, horizon - bh, 32, bh);
   }
-  ctx.lineTo(w, horizon);
-  ctx.closePath();
-  ctx.fill();
 
-  // Ground
-  ctx.fillStyle = '#0b1320';
+  ctx.fillStyle = '#070b14';
   ctx.fillRect(0, horizon, w, h - horizon);
 
-  // Curved 3D Road
   const topCenter = w / 2 + curve;
-  const topHalf = 44;
+  const topHalf = 42;
   const botHalf = w * 0.44;
   ctx.fillStyle = '#1e293b';
   ctx.beginPath();
@@ -372,7 +345,6 @@ function animateCockpit(now) {
   ctx.closePath();
   ctx.fill();
 
-  // Side streetlamps / guardrail posts + kerbs + center dashes
   const strips = 12;
   for (let i = 0; i < strips; i++) {
     const t0 = ((i + state.roadOffset) % strips) / strips;
@@ -385,7 +357,6 @@ function animateCockpit(now) {
     const cx1 = w / 2 + curve * (1 - p1);
     const hw0 = topHalf + p0 * (botHalf - topHalf);
 
-    // Side lamp posts rushing past
     const postH = 12 + p0 * 95;
     const lx = cx0 - hw0 - 24 - p0 * 75;
     const rx = cx0 + hw0 + 20 + p0 * 75;
@@ -396,12 +367,10 @@ function animateCockpit(now) {
     ctx.fillRect(lx - 2, y0 - postH, 8 + p0 * 8, 4);
     ctx.fillRect(rx - 2, y0 - postH, 8 + p0 * 8, 4);
 
-    // Red/white kerbs
     ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#f8fafc';
     ctx.fillRect(cx0 - hw0 - 6, y0, 8 + p0 * 12, Math.max(2, y1 - y0));
     ctx.fillRect(cx0 + hw0 - 2, y0, 8 + p0 * 12, Math.max(2, y1 - y0));
 
-    // Lane dashes
     ctx.fillStyle = '#facc15';
     const dw = 2.5 + p0 * 6;
     ctx.beginPath();
@@ -411,19 +380,6 @@ function animateCockpit(now) {
     ctx.lineTo(cx1 - dw, y1);
     ctx.fill();
   }
-
-  // Visible Car Hood at bottom of windshield
-  ctx.fillStyle = '#111827';
-  ctx.beginPath();
-  ctx.moveTo(w * 0.14, h);
-  ctx.lineTo(w * 0.24, h - 42 + vib);
-  ctx.lineTo(w * 0.76, h - 42 + vib);
-  ctx.lineTo(w * 0.86, h);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 2;
-  ctx.stroke();
 
   requestAnimationFrame(animateCockpit);
 }
