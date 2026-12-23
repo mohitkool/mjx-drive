@@ -77,6 +77,7 @@ const els = {
   driveTime: document.getElementById('driveTime'),
   headlightGlow: document.getElementById('headlightGlow'),
   lightImg: document.getElementById('lightImg'),
+  lightLbl: document.getElementById('lightLbl'),
   eqBars: document.getElementById('eqBars'),
   musicLbl: document.getElementById('musicLbl'),
   parkLbl: document.getElementById('parkLbl'),
@@ -274,9 +275,10 @@ document.getElementById('lightBtn').addEventListener('click', (e) => {
   ];
   const [label, cmd, glow, imgSrc] = modes[state.lightMode];
   e.currentTarget.classList.toggle('active', state.lightMode > 0);
+  if (els.lightLbl) els.lightLbl.textContent = `LIGHT ${label}`;
   els.lightImg.src = imgSrc;
   els.headlightGlow.className = `headlight-glow ${glow}`.trim();
-  tx(cmd);
+  tx(cmd, `light-${label.toLowerCase()}`);
 });
 
 document.getElementById('musicBtn').addEventListener('click', (e) => {
@@ -332,10 +334,12 @@ function drawRoadZoom(w, h, horizonY, panX, bobY, zoom, alpha) {
   if (!roadImg.complete || !roadImg.naturalWidth || alpha <= 0.01) return;
   ctx.save();
   ctx.globalAlpha = alpha;
-  const drawW = w * 1.18 * zoom;
-  const drawH = (h * 1.38) * zoom;
+  const imgAspect = roadImg.naturalWidth / roadImg.naturalHeight;
+  const baseW = Math.max(w * 1.18, h * 1.45 * imgAspect);
+  const drawW = baseW * zoom;
+  const drawH = (baseW / imgAspect) * zoom;
   const dx = w / 2 - drawW / 2 + panX;
-  const dy = horizonY - drawH * 0.44 + bobY;
+  const dy = horizonY - drawH * 0.48 + bobY;
   ctx.drawImage(roadImg, dx, dy, drawW, drawH);
   ctx.restore();
 }
@@ -346,9 +350,9 @@ function drawTreeSequence(w, h, horizonY, panX, bobY) {
   for (let i = 0; i < count; i++) {
     const z = ((i / count) + state.roadOffset) % 1;
     const depth = z * z;
-    const size = 34 + depth * 185;
-    const yBase = horizonY + 18 + depth * (h - horizonY + 35) + bobY;
-    const xSpread = 160 + depth * 450;
+    const size = h * (0.14 + depth * 0.72);
+    const yBase = horizonY + 8 + depth * (h - horizonY + size * 0.25) + bobY;
+    const xSpread = w * (0.12 + depth * 0.36);
     const cx = w / 2 + panX * (1 - depth * 0.4);
     ctx.save();
     ctx.globalAlpha = Math.min(0.95, z * 4.0);
@@ -377,10 +381,16 @@ function animateCockpit(now) {
     els.driveTime.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
   }
 
+  const cw = Math.max(1, Math.round(els.canvas.clientWidth));
+  const ch = Math.max(1, Math.round(els.canvas.clientHeight));
+  if (els.canvas.width !== cw || els.canvas.height !== ch) {
+    els.canvas.width = cw;
+    els.canvas.height = ch;
+  }
   const w = els.canvas.width;
   const h = els.canvas.height;
-  const horizonY = h * 0.62;
-  const panX = -(state.angle / 90) * 115;
+  const horizonY = h * 0.54;
+  const panX = -(state.angle / 90) * (w * 0.08);
   const rollRad = (state.angle / 90) * 0.022;
   const bobY = state.throttle !== 0 ? Math.sin(now * 0.024) * (1.5 + state.speedLevel * 0.9) : 0;
 
