@@ -70,6 +70,7 @@ const els = {
   wheelWrap: document.getElementById('wheelWrap'),
   steeringWheel: document.getElementById('steeringWheel'),
   steerHud: document.getElementById('steerHud'),
+  speedHud: document.getElementById('speedHud'),
   motionBadge: document.getElementById('motionBadge'),
   gearIndicator: document.getElementById('gearIndicator'),
   kmhText: document.getElementById('kmhText'),
@@ -98,7 +99,25 @@ function setConnected(ok, text) {
   els.disconnectBtn.disabled = !ok;
 }
 
-async function tx(bytes) {
+function toHex(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(' ');
+}
+
+function speedCmdKey(level = state.speedLevel) {
+  return `speed${Math.max(1, Math.min(3, level))}`;
+}
+
+function sendSpeedBurst(level = state.speedLevel, reason = 'speed') {
+  const key = speedCmdKey(level);
+  const bytes = COMMANDS[key];
+  log(`TX: ${toHex(bytes)} (${key} - ${reason})`);
+  tx(bytes);
+  setTimeout(() => tx(bytes), 70);
+  setTimeout(() => tx(bytes), 140);
+}
+
+async function tx(bytes, label = '') {
+  if (label) log(`TX: ${toHex(bytes)} (${label})`);
   if (window.AndroidBle) {
     window.AndroidBle.sendBytes(Array.from(bytes).join(','));
     return;
@@ -145,10 +164,16 @@ function syncDriveLoop() {
     return;
   }
 
-  tx(COMMANDS[key]);
   if (!state.timer) {
+    // Re-send active speed mode before starting drive stream so car stays synced.
+    if (state.throttle !== 0) {
+      tx(COMMANDS[speedCmdKey()], speedCmdKey());
+    }
+    tx(COMMANDS[key]);
     state.timer = setInterval(() => tx(COMMANDS[currentDriveKey()]), 100);
+    return;
   }
+  tx(COMMANDS[key]);
 }
 
 function setSteerAngle(deg) {
@@ -235,7 +260,8 @@ document.querySelectorAll('.pill').forEach((btn) => {
     document.querySelectorAll('.pill').forEach((p) => p.classList.remove('active'));
     btn.classList.add('active');
     state.speedLevel = parseInt(btn.textContent, 10) || 1;
-    tx(COMMANDS[btn.dataset.cmd]);
+    if (els.speedHud) els.speedHud.textContent = `M${state.speedLevel}`;
+    sendSpeedBurst(state.speedLevel, 'mode');
   });
 });
 
@@ -406,6 +432,12 @@ requestAnimationFrame(animateCockpit);
 
 window.onAndroidBleState = (connected, msg) => {
   setConnected(connected, msg);
+  if (connected && !state.androidSynced) {
+    state.androidSynced = true;
+    setTimeout(() => sendSpeedBurst(state.speedLevel, 'connect-sync'), 300);
+  } else if (!connected) {
+    state.androidSynced = false;
+  }
 };
 
 els.connectBtn.addEventListener('click', async () => {
@@ -440,6 +472,7 @@ els.connectBtn.addEventListener('click', async () => {
     } catch {}
     setConnected(true, device.name || 'Connected');
     log('Connected to ae01');
+    setTimeout(() => sendSpeedBurst(state.speedLevel, 'connect-sync'), 300);
   } catch (err) {
     setConnected(false, 'Disconnected');
     log(err.message);
