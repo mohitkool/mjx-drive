@@ -177,37 +177,25 @@ function syncDriveLoop() {
   els.motionBadge.textContent = state.parkOn ? 'PARKED' : (key === 'stop' ? 'IDLE' : key.toUpperCase());
 
   if (key === 'stop') {
-    if (driveStartTimer) {
-      clearTimeout(driveStartTimer);
-      driveStartTimer = null;
-    }
+    clearPendingTimers();
     if (state.timer) {
       clearInterval(state.timer);
       state.timer = null;
-      // Triple STOP burst guarantees MCU exits latched forward/reverse mode.
-      sendBurst(COMMANDS.stop, 'stop');
     }
+    // Always match master: stop timer and immediately send STOP on release.
+    tx(COMMANDS.stop, 'stop');
     return;
   }
 
+  // Exact master drive loop: send drive command immediately with zero delayed timeout.
+  clearPendingTimers();
+  tx(COMMANDS[key]);
   if (!state.timer) {
-    // Space speed mode sync before drive frame so Chrome Web Bluetooth never collides.
-    if (state.throttle !== 0) {
-      tx(COMMANDS[speedCmdKey()], speedCmdKey());
-      driveStartTimer = setTimeout(() => {
-        driveStartTimer = null;
-        if (state.timer && currentDriveKey() !== 'stop') tx(COMMANDS[currentDriveKey()]);
-      }, 65);
-    } else {
-      tx(COMMANDS[key]);
-    }
     state.timer = setInterval(() => {
       const k = currentDriveKey();
       if (k !== 'stop') tx(COMMANDS[k]);
     }, 100);
-    return;
   }
-  tx(COMMANDS[key]);
 }
 
 function setSteerAngle(deg) {
@@ -294,6 +282,7 @@ document.querySelectorAll('.pedal-btn').forEach((btn) => {
   };
   btn.addEventListener('pointerup', release);
   btn.addEventListener('pointercancel', release);
+  btn.addEventListener('pointerleave', release);
   btn.addEventListener('lostpointercapture', release);
 });
 

@@ -37,6 +37,10 @@ class BleCarController(
     private val writeQueue = ArrayDeque<ByteArray>()
     private val foundMap = LinkedHashMap<String, ScannedBleDevice>()
 
+    fun hasBluetoothHardware(): Boolean = adapter != null
+
+    fun isBluetoothEnabled(): Boolean = adapter?.isEnabled == true
+
     fun startScan() {
         val bt = adapter
         if (bt == null || !bt.isEnabled) {
