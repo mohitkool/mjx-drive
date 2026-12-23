@@ -108,13 +108,16 @@ function speedCmdKey(level = state.speedLevel) {
   return `speed${Math.max(1, Math.min(3, level))}`;
 }
 
-function sendSpeedBurst(level = state.speedLevel, reason = 'speed') {
-  const key = speedCmdKey(level);
-  const bytes = COMMANDS[key];
-  log(`TX: ${toHex(bytes)} (${key} - ${reason})`);
+function sendBurst(bytes, label) {
+  log(`TX: ${toHex(bytes)} (${label})`);
   tx(bytes);
   setTimeout(() => tx(bytes), 70);
   setTimeout(() => tx(bytes), 140);
+}
+
+function sendSpeedBurst(level = state.speedLevel, reason = 'speed') {
+  const key = speedCmdKey(level);
+  sendBurst(COMMANDS[key], `${key} - ${reason}`);
 }
 
 async function tx(bytes, label = '') {
@@ -132,6 +135,7 @@ async function tx(bytes, label = '') {
 }
 
 function currentDriveKey() {
+  if (state.parkOn) return 'stop';
   if (state.throttle > 0) {
     if (state.steer < 0) return 'lf';
     if (state.steer > 0) return 'rf';
@@ -154,7 +158,7 @@ function syncDriveLoop() {
     left: 'L', right: 'R', lf: 'D-L', rf: 'D-R', lb: 'R-L', rb: 'R-R',
   };
   els.gearIndicator.textContent = state.parkOn ? 'P' : labels[key];
-  els.motionBadge.textContent = key === 'stop' ? 'IDLE' : key.toUpperCase();
+  els.motionBadge.textContent = state.parkOn ? 'PARKED' : (key === 'stop' ? 'IDLE' : key.toUpperCase());
 
   if (key === 'stop') {
     if (state.timer) {
@@ -252,7 +256,7 @@ document.querySelector('.console-stop').addEventListener('click', () => {
   state.throttle = 0;
   setSteerAngle(0);
   if (state.timer) { clearInterval(state.timer); state.timer = null; }
-  tx(COMMANDS.stop);
+  sendBurst(COMMANDS.stop, 'stop');
   syncDriveLoop();
 });
 
@@ -293,7 +297,15 @@ document.getElementById('parkBtn').addEventListener('click', (e) => {
   state.parkOn = !state.parkOn;
   els.parkLbl.textContent = state.parkOn ? 'ON' : 'OFF';
   e.currentTarget.classList.toggle('active', state.parkOn);
-  tx(state.parkOn ? COMMANDS.parkOn : COMMANDS.parkOff);
+  if (state.parkOn) {
+    state.throttle = 0;
+    setSteerAngle(0);
+    if (state.timer) { clearInterval(state.timer); state.timer = null; }
+    sendBurst(COMMANDS.parkOn, 'parkOn');
+    setTimeout(() => tx(COMMANDS.stop, 'stop'), 210);
+  } else {
+    sendBurst(COMMANDS.parkOff, 'parkOff');
+  }
   syncDriveLoop();
 });
 
@@ -366,16 +378,17 @@ function animateCockpit(now) {
   const dt = Math.min(0.1, (now - state.lastTick) / 1000);
   state.lastTick = now;
 
-  const speedFactor = state.throttle * (0.7 + state.speedLevel * 0.65);
+  const effThrottle = state.parkOn ? 0 : state.throttle;
+  const speedFactor = effThrottle * (0.7 + state.speedLevel * 0.65);
   state.roadOffset = (state.roadOffset + speedFactor * dt * 1.45 + 100) % 1;
 
-  const targetKmh = state.throttle !== 0 ? state.speedLevel * 12 : (state.steer !== 0 ? 6 : 0);
+  const targetKmh = effThrottle !== 0 ? state.speedLevel * 12 : ((!state.parkOn && state.steer !== 0) ? 6 : 0);
   state.kmh += (targetKmh - state.kmh) * Math.min(1, dt * 6);
   els.kmhText.textContent = `${Math.round(state.kmh)}`;
   const needleDeg = -130 + (Math.min(38, state.kmh) / 38) * 260;
   els.speedoNeedle.style.transform = `rotate(${needleDeg.toFixed(1)}deg)`;
 
-  if (state.throttle !== 0) {
+  if (effThrottle !== 0) {
     state.driveMs += dt * 1000;
     const sec = Math.floor(state.driveMs / 1000);
     els.driveTime.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
