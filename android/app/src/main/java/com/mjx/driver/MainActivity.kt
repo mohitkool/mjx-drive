@@ -2,6 +2,9 @@ package com.mjx.driver
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.bluetooth.BluetoothAdapter
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -33,9 +36,19 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
         if (grants.values.all { it }) {
-            openDevicePicker()
+            ensureBluetoothEnabledThenPick()
         } else {
             pushBleState(false, "Bluetooth permission denied")
+        }
+    }
+
+    private val btEnableLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK && controller.isBluetoothEnabled()) {
+            openDevicePicker()
+        } else {
+            pushBleState(false, "Bluetooth is off")
         }
     }
 
@@ -152,9 +165,22 @@ class MainActivity : AppCompatActivity() {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
         if (missing.isEmpty()) {
-            openDevicePicker()
+            ensureBluetoothEnabledThenPick()
         } else {
             permLauncher.launch(missing.toTypedArray())
+        }
+    }
+
+    private fun ensureBluetoothEnabledThenPick() {
+        if (!controller.hasBluetoothHardware()) {
+            pushBleState(false, "Bluetooth not supported")
+            return
+        }
+        if (controller.isBluetoothEnabled()) {
+            openDevicePicker()
+        } else {
+            pushBleState(false, "Turning on Bluetooth...")
+            btEnableLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
         }
     }
 

@@ -3,63 +3,64 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>mjx-driver · NFS Cockpit</title>
+  <title>mjx-driver · Dhruv Car</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <main class="nfs-page">
+    <!-- Compact Floating Status & BLE Bar -->
     <header class="hud-bar">
       <div class="brand">
         <span class="dot" id="connDot"></span>
         <span class="title">MJX-DRIVER</span>
         <span id="statusBadge" class="badge off">Disconnected</span>
         <span class="hud-chip" id="motionBadge">IDLE</span>
+        <span class="hud-chip speed-chip" id="speedHud">M1</span>
         <span class="hud-chip" id="steerHud">0°</span>
       </div>
       <div class="hud-actions">
         <button id="connectBtn" class="btn primary" type="button">Connect Car</button>
-        <button id="disconnectBtn" class="btn danger" type="button" disabled>Disconnect BLE</button>
+        <button id="disconnectBtn" class="btn danger" type="button" disabled>Disconnect</button>
         <button id="logToggleBtn" class="btn" type="button">Log</button>
       </div>
     </header>
 
     <section class="nfs-stage">
-      <!-- Photorealistic Outside Highway + Tree Sequence -->
+      <!-- Live Photorealistic Outside Road + Tree Sequence -->
       <canvas id="roadCanvas" width="1280" height="440" class="windshield-canvas"></canvas>
       <div class="headlight-glow" id="headlightGlow"></div>
 
-      <!-- Photorealistic Supercar Interior (clean footwells, transparent windows) -->
-      <img src="nfs-dash.png" alt="NFS Cockpit" class="dash-img" draggable="false">
+      <!-- Custom Photorealistic Widescreen Supercar Cockpit (transparent windows, wide screen bezel, empty footwells) -->
+      <img src="nfs-dash-wide.png" alt="Dhruv Car Cockpit" class="dash-img" draggable="false">
 
-      <!-- Ganpati Idol Seated on Flat Center Dashboard -->
+      <!-- Ganpati Idol Seated on Flat Center Dashboard Top Shelf -->
       <div class="ganpati-shadow"></div>
       <img src="ganpati.png" alt="Ganpati" class="ganpati-idol" draggable="false">
 
-      <!-- Engraved "Dhruv Car" Metallic Badge on Passenger Dashboard -->
+      <!-- Engraved "Dhruv Car" Metallic Plaque on Passenger Dash -->
       <div class="dash-engraving">Dhruv Car</div>
 
-      <!-- Left Dash 3-Button Mode Switch Pod PNG -->
-      <div class="mode-pod-wrap" aria-label="Speed Mode">
-        <img src="mode-pod.png" alt="Mode Pod" class="mode-pod-img" draggable="false">
-        <div class="mode-hits">
-          <button class="mode-hit pill active" data-cmd="speed1" type="button" title="Mode 1"><span>1</span></button>
-          <button class="mode-hit pill" data-cmd="speed2" type="button" title="Mode 2"><span>2</span></button>
-          <button class="mode-hit pill" data-cmd="speed3" type="button" title="Mode 3"><span>3</span></button>
+      <!-- Left dash clean (mode selector moved to single cycling center-tunnel button) -->
+
+      <!-- Headlight Switch PNG mounted on Left Carbon Dash beside Steering Wheel -->
+      <button id="lightBtn" class="light-switch-btn dash-light" data-cmd="lights" type="button" title="Headlights">
+        <img src="light-off.png" alt="Headlight Switch" id="lightImg" class="light-img" draggable="false">
+        <span id="lightLbl" class="light-cap">OFF</span>
+      </button>
+
+      <!-- Digital Gauge Cluster inside Car's Original Instrument Binnacle -->
+      <div class="binnacle-hud">
+        <div class="speedo-cluster">
+          <img src="speedo-dial.png" alt="Speedometer" class="speedo-dial" draggable="false">
+          <img src="speedo-needle.png" alt="Needle" id="speedoNeedle" class="speedo-needle" draggable="false">
+        </div>
+        <div class="binnacle-stats">
+          <div class="binnacle-speed"><span id="kmhText">0</span><small>km/h</small></div>
+          <div class="binnacle-sub"><b id="gearIndicator">N</b><span class="drive-tm" id="driveTime">00:00</span></div>
         </div>
       </div>
 
-      <!-- Movable Speedometer Dial + Needle PNG inside Binnacle -->
-      <div class="speedo-cluster">
-        <img src="speedo-dial.png" alt="Speedometer" class="speedo-dial" draggable="false">
-        <img src="speedo-needle.png" alt="Needle" id="speedoNeedle" class="speedo-needle" draggable="false">
-        <div class="speedo-readout">
-          <span id="kmhText">0</span>
-          <small>km/h</small>
-          <b id="gearIndicator">N</b>
-        </div>
-      </div>
-
-      <!-- Photorealistic Steering Wheel aligned dead-center on column hub -->
+      <!-- Independent Rotating Photorealistic Steering Wheel on Bare Column Hub -->
       <div id="wheelWrap" class="wheel-wrap" aria-label="Steering Wheel">
         <div id="steeringWheel" class="wheel-rotor">
           <img src="nfs-wheel.png" alt="Steering Wheel" class="wheel-img" draggable="false">
@@ -67,39 +68,32 @@
         <button class="wheel-horn" data-cmd="horn" type="button" title="Horn"></button>
       </div>
 
-      <!-- Separate Photorealistic Headlight Switch PNG (OFF / ON) on Console Dial -->
-      <button id="lightBtn" class="light-switch-btn" data-cmd="lights" type="button" title="Headlights">
-        <img src="light-off.png" alt="Headlight Switch" id="lightImg" class="light-img" draggable="false">
-      </button>
-
-      <!-- Realistic CarPlay Music & Drive Controls (Light removed) -->
-      <div class="infotainment">
-        <div class="info-top">
-          <span class="info-brand">CARPLAY</span>
-          <span class="drive-tm" id="driveTime">00:00</span>
-        </div>
-        <div class="info-media-card" id="musicCard">
-          <button class="media-main" id="musicBtn" data-cmd="music" type="button">
-            <span class="eq-bars" id="eqBars"><i></i><i></i><i></i><i></i></span>
-            <span class="media-lbl">MUSIC <b id="musicLbl">OFF</b></span>
-          </button>
-          <div class="media-transport">
-            <button class="round-btn" data-cmd="musicPrev" type="button" title="Prev">⏮</button>
-            <button class="round-btn" data-cmd="volDown" type="button" title="Vol -">🔉</button>
-            <button class="round-btn" data-cmd="volUp" type="button" title="Vol +">🔊</button>
-            <button class="round-btn" data-cmd="musicNext" type="button" title="Next">⏭</button>
-          </div>
-        </div>
-        <div class="info-quick">
-          <button class="quick-btn" id="parkBtn" data-cmd="park" type="button">🅿 PARK <b id="parkLbl">OFF</b></button>
-          <button class="quick-btn" id="swingBtn" data-cmd="swing" type="button">🌊 SWING</button>
-        </div>
+      <!-- Wide Built-In Supercar Touchscreen — Big Boxy 3x2 Button Grid -->
+      <div class="infotainment boxy-grid">
+        <button class="box-btn media-main" id="musicBtn" data-cmd="music" type="button">
+          <span class="eq-bars" id="eqBars"><i></i><i></i><i></i><i></i></span>
+          <span>Music: <b id="musicLbl">OFF</b></span>
+        </button>
+        <button class="box-btn" data-cmd="musicPrev" type="button" title="Previous">⏮ Prev</button>
+        <button class="box-btn" data-cmd="musicNext" type="button" title="Next">Next ⏭</button>
+        <button class="box-btn" id="swingBtn" data-cmd="swing" type="button">Swing</button>
+        <button class="box-btn" data-cmd="volDown" type="button" title="Volume Down">− Vol</button>
+        <button class="box-btn" data-cmd="volUp" type="button" title="Volume Up">+ Vol</button>
       </div>
 
-      <!-- Console Red Engine/Stop Button -->
-      <button class="console-stop" data-cmd="stop" type="button" title="Emergency Stop">STOP</button>
+      <!-- Full-Tray Cycling Speed Mode Panel (1 -> 2 -> 3) in Upper Center Console -->
+      <button id="modeCycleBtn" class="console-mode mode-1" type="button" title="Cycle Speed Mode (1 / 2 / 3)">
+        <span class="mode-sub">MODE</span>
+        <b id="modeNum">1</b>
+      </button>
 
-      <!-- Independent Photorealistic Aluminum Pedals on Right / Co-Driver Side -->
+      <!-- Full-Cubby Park Button directly below Mode in Lower Center Console -->
+      <button id="parkBtn" class="console-park" data-cmd="park" type="button" title="Parking Brake">
+        <span class="park-sub">PARK</span>
+        <b id="parkLbl">OFF</b>
+      </button>
+
+      <!-- Independent Photorealistic Aluminum Pedals in Right Footwell -->
       <div class="codriver-pedals">
         <button class="pedal-btn brake" data-cmd="backward" type="button" aria-label="Reverse Pedal">
           <img src="pedal-rev.png" alt="Reverse Pedal" class="pedal-img" draggable="false">

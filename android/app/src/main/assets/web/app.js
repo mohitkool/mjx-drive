@@ -70,12 +70,16 @@ const els = {
   wheelWrap: document.getElementById('wheelWrap'),
   steeringWheel: document.getElementById('steeringWheel'),
   steerHud: document.getElementById('steerHud'),
+  speedHud: document.getElementById('speedHud'),
+  modeCycleBtn: document.getElementById('modeCycleBtn'),
+  modeNum: document.getElementById('modeNum'),
   motionBadge: document.getElementById('motionBadge'),
   gearIndicator: document.getElementById('gearIndicator'),
   kmhText: document.getElementById('kmhText'),
   driveTime: document.getElementById('driveTime'),
   headlightGlow: document.getElementById('headlightGlow'),
   lightImg: document.getElementById('lightImg'),
+  lightLbl: document.getElementById('lightLbl'),
   eqBars: document.getElementById('eqBars'),
   musicLbl: document.getElementById('musicLbl'),
   parkLbl: document.getElementById('parkLbl'),
@@ -98,7 +102,42 @@ function setConnected(ok, text) {
   els.disconnectBtn.disabled = !ok;
 }
 
-async function tx(bytes) {
+function toHex(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(' ');
+}
+
+function speedCmdKey(level = state.speedLevel) {
+  return `speed${Math.max(1, Math.min(3, level))}`;
+}
+
+let burstTimers = [];
+let driveStartTimer = null;
+
+function clearPendingTimers() {
+  if (driveStartTimer) {
+    clearTimeout(driveStartTimer);
+    driveStartTimer = null;
+  }
+  burstTimers.forEach((id) => clearTimeout(id));
+  burstTimers = [];
+}
+
+function sendBurst(bytes, label) {
+  burstTimers.forEach((id) => clearTimeout(id));
+  burstTimers = [];
+  log(`TX: ${toHex(bytes)} (${label})`);
+  tx(bytes);
+  burstTimers.push(setTimeout(() => tx(bytes), 65));
+  burstTimers.push(setTimeout(() => tx(bytes), 130));
+}
+
+function sendSpeedBurst(level = state.speedLevel, reason = 'speed') {
+  const key = speedCmdKey(level);
+  sendBurst(COMMANDS[key], `${key} - ${reason}`);
+}
+
+async function tx(bytes, label = '') {
+  if (label) log(`TX: ${toHex(bytes)} (${label})`);
   if (window.AndroidBle) {
     window.AndroidBle.sendBytes(Array.from(bytes).join(','));
     return;
@@ -112,6 +151,7 @@ async function tx(bytes) {
 }
 
 function currentDriveKey() {
+  if (state.parkOn) return 'stop';
   if (state.throttle > 0) {
     if (state.steer < 0) return 'lf';
     if (state.steer > 0) return 'rf';
@@ -134,20 +174,27 @@ function syncDriveLoop() {
     left: 'L', right: 'R', lf: 'D-L', rf: 'D-R', lb: 'R-L', rb: 'R-R',
   };
   els.gearIndicator.textContent = state.parkOn ? 'P' : labels[key];
-  els.motionBadge.textContent = key === 'stop' ? 'IDLE' : key.toUpperCase();
+  els.motionBadge.textContent = state.parkOn ? 'PARKED' : (key === 'stop' ? 'IDLE' : key.toUpperCase());
 
   if (key === 'stop') {
+    clearPendingTimers();
     if (state.timer) {
       clearInterval(state.timer);
       state.timer = null;
-      tx(COMMANDS.stop);
     }
+    // 3x STOP burst (after cancelling all pending timers) prevents single NO_RESPONSE drop.
+    sendBurst(COMMANDS.stop, 'stop');
     return;
   }
 
+  // Exact master drive loop: send drive command immediately with zero delayed timeout.
+  clearPendingTimers();
   tx(COMMANDS[key]);
   if (!state.timer) {
-    state.timer = setInterval(() => tx(COMMANDS[currentDriveKey()]), 100);
+    state.timer = setInterval(() => {
+      const k = currentDriveKey();
+      if (k !== 'stop') tx(COMMANDS[k]);
+    }, 100);
   }
 }
 
@@ -202,15 +249,31 @@ els.wheelWrap.addEventListener('wheel', (e) => {
   wheelIdleTimer = setTimeout(() => setSteerAngle(0), 550);
 }, { passive: false });
 
+let activePedalPointerId = null;
+
+function forceReleasePedals() {
+  activePedalPointerId = null;
+  document.querySelectorAll('.pedal-btn.active').forEach((b) => b.classList.remove('active'));
+  if (state.throttle !== 0 || state.timer) {
+    state.throttle = 0;
+    clearPendingTimers();
+    syncDriveLoop();
+  }
+}
+
 document.querySelectorAll('.pedal-btn').forEach((btn) => {
   const dir = btn.dataset.cmd === 'forward' ? 1 : -1;
   btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    activePedalPointerId = e.pointerId;
+    try { btn.setPointerCapture(e.pointerId); } catch {}
     btn.classList.add('active');
     state.throttle = dir;
     syncDriveLoop();
   });
-  const release = () => {
+  const release = (e) => {
+    if (e && activePedalPointerId !== null && e.pointerId !== activePedalPointerId) return;
+    activePedalPointerId = null;
     btn.classList.remove('active');
     if (state.throttle === dir) {
       state.throttle = 0;
@@ -220,24 +283,29 @@ document.querySelectorAll('.pedal-btn').forEach((btn) => {
   btn.addEventListener('pointerup', release);
   btn.addEventListener('pointercancel', release);
   btn.addEventListener('pointerleave', release);
+  btn.addEventListener('lostpointercapture', release);
 });
 
-document.querySelector('.console-stop').addEventListener('click', () => {
-  state.throttle = 0;
-  setSteerAngle(0);
-  if (state.timer) { clearInterval(state.timer); state.timer = null; }
-  tx(COMMANDS.stop);
-  syncDriveLoop();
+window.addEventListener('pointerup', (e) => {
+  if (activePedalPointerId !== null && e.pointerId === activePedalPointerId) forceReleasePedals();
+});
+window.addEventListener('pointercancel', (e) => {
+  if (activePedalPointerId !== null && e.pointerId === activePedalPointerId) forceReleasePedals();
+});
+window.addEventListener('blur', forceReleasePedals);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) forceReleasePedals();
 });
 
-document.querySelectorAll('.pill').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.pill').forEach((p) => p.classList.remove('active'));
-    btn.classList.add('active');
-    state.speedLevel = parseInt(btn.textContent, 10) || 1;
-    tx(COMMANDS[btn.dataset.cmd]);
+if (els.modeCycleBtn) {
+  els.modeCycleBtn.addEventListener('click', () => {
+    state.speedLevel = (state.speedLevel % 3) + 1;
+    els.modeCycleBtn.className = `console-mode mode-${state.speedLevel}`;
+    if (els.modeNum) els.modeNum.textContent = String(state.speedLevel);
+    if (els.speedHud) els.speedHud.textContent = `M${state.speedLevel}`;
+    sendSpeedBurst(state.speedLevel, 'cycle');
   });
-});
+}
 
 document.getElementById('lightBtn').addEventListener('click', (e) => {
   state.lightMode = (state.lightMode + 1) % 3;
@@ -248,9 +316,10 @@ document.getElementById('lightBtn').addEventListener('click', (e) => {
   ];
   const [label, cmd, glow, imgSrc] = modes[state.lightMode];
   e.currentTarget.classList.toggle('active', state.lightMode > 0);
+  if (els.lightLbl) els.lightLbl.textContent = label;
   els.lightImg.src = imgSrc;
   els.headlightGlow.className = `headlight-glow ${glow}`.trim();
-  tx(cmd);
+  tx(cmd, `light-${label.toLowerCase()}`);
 });
 
 document.getElementById('musicBtn').addEventListener('click', (e) => {
@@ -265,7 +334,15 @@ document.getElementById('parkBtn').addEventListener('click', (e) => {
   state.parkOn = !state.parkOn;
   els.parkLbl.textContent = state.parkOn ? 'ON' : 'OFF';
   e.currentTarget.classList.toggle('active', state.parkOn);
-  tx(state.parkOn ? COMMANDS.parkOn : COMMANDS.parkOff);
+  if (state.parkOn) {
+    state.throttle = 0;
+    setSteerAngle(0);
+    if (state.timer) { clearInterval(state.timer); state.timer = null; }
+    sendBurst(COMMANDS.parkOn, 'parkOn');
+    setTimeout(() => tx(COMMANDS.stop, 'stop'), 210);
+  } else {
+    sendBurst(COMMANDS.parkOff, 'parkOff');
+  }
   syncDriveLoop();
 });
 
@@ -306,10 +383,12 @@ function drawRoadZoom(w, h, horizonY, panX, bobY, zoom, alpha) {
   if (!roadImg.complete || !roadImg.naturalWidth || alpha <= 0.01) return;
   ctx.save();
   ctx.globalAlpha = alpha;
-  const drawW = w * 1.18 * zoom;
-  const drawH = (h * 1.38) * zoom;
+  const imgAspect = roadImg.naturalWidth / roadImg.naturalHeight;
+  const baseW = Math.max(w * 1.18, h * 1.45 * imgAspect);
+  const drawW = baseW * zoom;
+  const drawH = (baseW / imgAspect) * zoom;
   const dx = w / 2 - drawW / 2 + panX;
-  const dy = horizonY - drawH * 0.44 + bobY;
+  const dy = horizonY - drawH * 0.48 + bobY;
   ctx.drawImage(roadImg, dx, dy, drawW, drawH);
   ctx.restore();
 }
@@ -320,9 +399,9 @@ function drawTreeSequence(w, h, horizonY, panX, bobY) {
   for (let i = 0; i < count; i++) {
     const z = ((i / count) + state.roadOffset) % 1;
     const depth = z * z;
-    const size = 34 + depth * 185;
-    const yBase = horizonY + 18 + depth * (h - horizonY + 35) + bobY;
-    const xSpread = 160 + depth * 450;
+    const size = h * (0.14 + depth * 0.72);
+    const yBase = horizonY + 8 + depth * (h - horizonY + size * 0.25) + bobY;
+    const xSpread = w * (0.12 + depth * 0.36);
     const cx = w / 2 + panX * (1 - depth * 0.4);
     ctx.save();
     ctx.globalAlpha = Math.min(0.95, z * 4.0);
@@ -336,25 +415,32 @@ function animateCockpit(now) {
   const dt = Math.min(0.1, (now - state.lastTick) / 1000);
   state.lastTick = now;
 
-  const speedFactor = state.throttle * (0.7 + state.speedLevel * 0.65);
+  const effThrottle = state.parkOn ? 0 : state.throttle;
+  const speedFactor = effThrottle * (0.7 + state.speedLevel * 0.65);
   state.roadOffset = (state.roadOffset + speedFactor * dt * 1.45 + 100) % 1;
 
-  const targetKmh = state.throttle !== 0 ? state.speedLevel * 12 : (state.steer !== 0 ? 6 : 0);
+  const targetKmh = effThrottle !== 0 ? state.speedLevel * 12 : ((!state.parkOn && state.steer !== 0) ? 6 : 0);
   state.kmh += (targetKmh - state.kmh) * Math.min(1, dt * 6);
   els.kmhText.textContent = `${Math.round(state.kmh)}`;
   const needleDeg = -130 + (Math.min(38, state.kmh) / 38) * 260;
   els.speedoNeedle.style.transform = `rotate(${needleDeg.toFixed(1)}deg)`;
 
-  if (state.throttle !== 0) {
+  if (effThrottle !== 0) {
     state.driveMs += dt * 1000;
     const sec = Math.floor(state.driveMs / 1000);
     els.driveTime.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
   }
 
+  const cw = Math.max(1, Math.round(els.canvas.clientWidth));
+  const ch = Math.max(1, Math.round(els.canvas.clientHeight));
+  if (els.canvas.width !== cw || els.canvas.height !== ch) {
+    els.canvas.width = cw;
+    els.canvas.height = ch;
+  }
   const w = els.canvas.width;
   const h = els.canvas.height;
-  const horizonY = h * 0.62;
-  const panX = -(state.angle / 90) * 115;
+  const horizonY = h * 0.54;
+  const panX = -(state.angle / 90) * (w * 0.08);
   const rollRad = (state.angle / 90) * 0.022;
   const bobY = state.throttle !== 0 ? Math.sin(now * 0.024) * (1.5 + state.speedLevel * 0.9) : 0;
 
@@ -406,6 +492,12 @@ requestAnimationFrame(animateCockpit);
 
 window.onAndroidBleState = (connected, msg) => {
   setConnected(connected, msg);
+  if (connected && !state.androidSynced) {
+    state.androidSynced = true;
+    setTimeout(() => sendSpeedBurst(state.speedLevel, 'connect-sync'), 300);
+  } else if (!connected) {
+    state.androidSynced = false;
+  }
 };
 
 els.connectBtn.addEventListener('click', async () => {
@@ -440,6 +532,7 @@ els.connectBtn.addEventListener('click', async () => {
     } catch {}
     setConnected(true, device.name || 'Connected');
     log('Connected to ae01');
+    setTimeout(() => sendSpeedBurst(state.speedLevel, 'connect-sync'), 300);
   } catch (err) {
     setConnected(false, 'Disconnected');
     log(err.message);
