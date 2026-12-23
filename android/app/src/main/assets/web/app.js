@@ -71,6 +71,8 @@ const els = {
   steeringWheel: document.getElementById('steeringWheel'),
   steerHud: document.getElementById('steerHud'),
   speedHud: document.getElementById('speedHud'),
+  modeCycleBtn: document.getElementById('modeCycleBtn'),
+  modeNum: document.getElementById('modeNum'),
   motionBadge: document.getElementById('motionBadge'),
   gearIndicator: document.getElementById('gearIndicator'),
   kmhText: document.getElementById('kmhText'),
@@ -252,23 +254,15 @@ document.querySelectorAll('.pedal-btn').forEach((btn) => {
   btn.addEventListener('pointerleave', release);
 });
 
-document.querySelector('.console-stop').addEventListener('click', () => {
-  state.throttle = 0;
-  setSteerAngle(0);
-  if (state.timer) { clearInterval(state.timer); state.timer = null; }
-  sendBurst(COMMANDS.stop, 'stop');
-  syncDriveLoop();
-});
-
-document.querySelectorAll('.pill').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.pill').forEach((p) => p.classList.remove('active'));
-    btn.classList.add('active');
-    state.speedLevel = parseInt(btn.textContent, 10) || 1;
+if (els.modeCycleBtn) {
+  els.modeCycleBtn.addEventListener('click', () => {
+    state.speedLevel = (state.speedLevel % 3) + 1;
+    els.modeCycleBtn.className = `console-mode mode-${state.speedLevel}`;
+    if (els.modeNum) els.modeNum.textContent = String(state.speedLevel);
     if (els.speedHud) els.speedHud.textContent = `M${state.speedLevel}`;
-    sendSpeedBurst(state.speedLevel, 'mode');
+    sendSpeedBurst(state.speedLevel, 'cycle');
   });
-});
+}
 
 document.getElementById('lightBtn').addEventListener('click', (e) => {
   state.lightMode = (state.lightMode + 1) % 3;
