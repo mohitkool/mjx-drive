@@ -42,6 +42,12 @@
 
       <!-- Left dash clean (mode selector moved to single cycling center-tunnel button) -->
 
+      <!-- Headlight Switch PNG mounted on Left Carbon Dash beside Steering Wheel -->
+      <button id="lightBtn" class="light-switch-btn dash-light" data-cmd="lights" type="button" title="Headlights">
+        <img src="light-off.png" alt="Headlight Switch" id="lightImg" class="light-img" draggable="false">
+        <span id="lightLbl" class="light-cap">OFF</span>
+      </button>
+
       <!-- Digital Gauge Cluster inside Car's Original Instrument Binnacle -->
       <div class="binnacle-hud">
         <div class="speedo-cluster">
@@ -62,18 +68,12 @@
         <button class="wheel-horn" data-cmd="horn" type="button" title="Horn"></button>
       </div>
 
-      <!-- Wide Built-In Supercar Touchscreen — Full Width for Large Controls -->
+      <!-- Wide Built-In Supercar Touchscreen — Music, Track, Volume, Swing ONLY (extra large buttons) -->
       <div class="infotainment">
-        <div class="top-controls">
-          <button class="media-main" id="musicBtn" data-cmd="music" type="button">
-            <span class="eq-bars" id="eqBars"><i></i><i></i><i></i><i></i></span>
-            <span>Music: <b id="musicLbl">OFF</b></span>
-          </button>
-          <button id="lightBtn" class="light-switch-btn" data-cmd="lights" type="button" title="Headlights">
-            <img src="light-off.png" alt="Light" id="lightImg" class="light-img" draggable="false">
-            <span id="lightLbl" class="light-cap">OFF</span>
-          </button>
-        </div>
+        <button class="media-main" id="musicBtn" data-cmd="music" type="button">
+          <span class="eq-bars" id="eqBars"><i></i><i></i><i></i><i></i></span>
+          <span>Music: <b id="musicLbl">OFF</b></span>
+        </button>
 
         <div class="media-transport">
           <button class="deck-btn" data-cmd="musicPrev" type="button" title="Previous">⏮ Prev</button>
@@ -82,17 +82,19 @@
           <button class="deck-btn" data-cmd="volUp" type="button" title="Volume Up">+ Vol</button>
         </div>
 
-        <div class="util-row">
-          <button class="util-btn" id="parkBtn" data-cmd="park" type="button">P · <b id="parkLbl">OFF</b></button>
-          <button class="util-btn" id="swingBtn" data-cmd="swing" type="button">Swing</button>
-          <button class="util-btn horn-btn" data-cmd="horn" type="button">Horn</button>
-        </div>
+        <button class="util-btn swing-wide" id="swingBtn" data-cmd="swing" type="button">Swing</button>
       </div>
 
-      <!-- Single Cycling Speed Mode Button (1 -> 2 -> 3) in Center Tunnel -->
+      <!-- Full-Tray Cycling Speed Mode Panel (1 -> 2 -> 3) in Upper Center Console -->
       <button id="modeCycleBtn" class="console-mode mode-1" type="button" title="Cycle Speed Mode (1 / 2 / 3)">
         <span class="mode-sub">MODE</span>
         <b id="modeNum">1</b>
+      </button>
+
+      <!-- Full-Cubby Park Button directly below Mode in Lower Center Console -->
+      <button id="parkBtn" class="console-park" data-cmd="park" type="button" title="Parking Brake">
+        <span class="park-sub">PARK</span>
+        <b id="parkLbl">OFF</b>
       </button>
 
       <!-- Independent Photorealistic Aluminum Pedals in Right Footwell -->

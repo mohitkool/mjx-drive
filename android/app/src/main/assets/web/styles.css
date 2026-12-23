@@ -86,26 +86,73 @@ html, body {
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.98)) drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.14));
 }
 
-/* Single Cycling Speed Mode Dial in Center Tunnel (replaces STOP + 3-button pod) */
+/* Full-Tray Cycling Speed Mode Panel in Upper Center Console (44.5%..55.5%, 74.0%..85.4%) */
 .console-mode {
-  position: absolute; left: 49.8%; top: 74.6%; transform: translateX(-50%);
-  width: 6.2%; aspect-ratio: 1 / 1; min-width: 52px; min-height: 52px; z-index: 6;
-  touch-action: manipulation; border-radius: 50%; border: 3px solid #22c55e;
-  background: radial-gradient(circle at 35% 30%, #1f2937 0%, #0b1120 68%, #020617 100%);
-  color: #f8fafc; cursor: pointer; padding: 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
-  box-shadow: 0 0 0 2px #0f172a, 0 0 16px rgba(34, 197, 94, 0.55);
+  position: absolute; left: 44.5%; top: 74.0%; width: 11.0%; height: 11.4%; z-index: 6;
+  touch-action: manipulation; border-radius: 7px 7px 14px 14px;
+  border: 1.5px solid #22c55e;
+  background: linear-gradient(180deg, rgba(16, 26, 40, 0.88) 0%, rgba(7, 12, 22, 0.94) 100%);
+  color: #f8fafc; cursor: pointer; padding: 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1;
+  box-shadow: inset 0 0 18px rgba(34, 197, 94, 0.25), 0 4px 12px rgba(0, 0, 0, 0.75);
   transition: transform 0.08s, border-color 0.15s, box-shadow 0.15s;
 }
-.console-mode:active { transform: translateX(-50%) scale(0.92); }
-.console-mode .mode-sub { font-size: clamp(6px, 0.58vw, 8px); font-weight: 800; letter-spacing: 0.9px; color: #94a3b8; }
-.console-mode b { font-size: clamp(14px, 1.5vw, 22px); font-weight: 900; margin-top: 1px; }
-.console-mode.mode-1 { border-color: #22c55e; box-shadow: 0 0 0 2px #0f172a, 0 0 16px rgba(34, 197, 94, 0.58); }
+.console-mode::after {
+  content: ''; width: 56%; height: 4px; border-radius: 999px; margin-top: 3px;
+  background: #22c55e; box-shadow: 0 0 8px #22c55e;
+}
+.console-mode:active { transform: scale(0.96); }
+.console-mode .mode-sub { font-size: clamp(7px, 0.7vw, 10px); font-weight: 800; letter-spacing: 1.6px; color: #94a3b8; }
+.console-mode b { font-size: clamp(16px, 2.0vw, 28px); font-weight: 900; }
+.console-mode.mode-1 { border-color: #22c55e; box-shadow: inset 0 0 18px rgba(34, 197, 94, 0.28), 0 4px 12px rgba(0, 0, 0, 0.75); }
 .console-mode.mode-1 b { color: #86efac; }
-.console-mode.mode-2 { border-color: #fb923c; box-shadow: 0 0 0 2px #0f172a, 0 0 18px rgba(251, 146, 60, 0.65); }
+.console-mode.mode-1::after { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+.console-mode.mode-2 { border-color: #fb923c; box-shadow: inset 0 0 18px rgba(251, 146, 60, 0.3), 0 4px 12px rgba(0, 0, 0, 0.75); }
 .console-mode.mode-2 b { color: #fdba74; }
-.console-mode.mode-3 { border-color: #ef4444; box-shadow: 0 0 0 2px #0f172a, 0 0 20px rgba(239, 68, 68, 0.78); }
+.console-mode.mode-2::after { background: #fb923c; box-shadow: 0 0 10px #fb923c; }
+.console-mode.mode-3 { border-color: #ef4444; box-shadow: inset 0 0 20px rgba(239, 68, 68, 0.36), 0 4px 12px rgba(0, 0, 0, 0.75); }
 .console-mode.mode-3 b { color: #fca5a5; }
+.console-mode.mode-3::after { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+
+/* Full-Cubby Park Button directly below Mode in Lower Center Console (45.2%..54.8%, 86.8%..96.5%) */
+.console-park {
+  position: absolute; left: 45.2%; top: 86.8%; width: 9.6%; height: 9.7%; z-index: 6;
+  touch-action: manipulation; border-radius: 7px 7px 10px 10px;
+  border: 1.5px solid rgba(148, 163, 184, 0.38);
+  background: linear-gradient(180deg, rgba(19, 26, 38, 0.9) 0%, rgba(8, 12, 20, 0.95) 100%);
+  color: #cbd5e1; cursor: pointer; padding: 3px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 12px rgba(0, 0, 0, 0.75);
+  transition: transform 0.08s, border-color 0.15s, box-shadow 0.15s;
+}
+.console-park:active { transform: scale(0.96); }
+.console-park .park-sub { font-size: clamp(7px, 0.68vw, 9px); font-weight: 800; letter-spacing: 1.4px; color: #94a3b8; }
+.console-park b { font-size: clamp(11px, 1.2vw, 17px); font-weight: 900; color: #e2e8f0; }
+.console-park.active {
+  border-color: #ef4444;
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.9) 0%, rgba(69, 10, 10, 0.95) 100%);
+  box-shadow: inset 0 0 16px rgba(239, 68, 68, 0.45), 0 0 12px rgba(239, 68, 68, 0.45);
+}
+.console-park.active b, .console-park.active .park-sub { color: #fecaca; }
+
+/* Headlight Switch PNG mounted on Left Carbon Dash beside Steering Wheel */
+.dash-light {
+  position: absolute; left: 15.6%; top: 58.6%; width: 5.4%; aspect-ratio: 1 / 1; z-index: 6;
+  min-width: 48px; min-height: 48px; padding: 0; border: 0; background: transparent;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  cursor: pointer; touch-action: manipulation;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.92));
+  transition: transform 0.08s;
+}
+.dash-light:active { transform: scale(0.92); }
+.dash-light .light-img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.dash-light .light-cap {
+  position: absolute; bottom: -22%; left: 50%; transform: translateX(-50%);
+  padding: 1px 6px; border-radius: 4px; background: rgba(2, 6, 23, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  font-size: clamp(7px, 0.72vw, 10px); font-weight: 800; color: #cbd5e1; white-space: nowrap;
+}
+.dash-light.active .light-cap { color: #fde047; border-color: rgba(250, 204, 21, 0.65); }
 
 /* Digital Instrument Cluster inside Car's Original Binnacle Hood */
 .binnacle-hud {
@@ -132,9 +179,9 @@ html, body {
 .binnacle-sub b { font-size: clamp(9px, 1.0vw, 14px); font-weight: 900; color: #facc15; }
 .drive-tm { font-family: monospace; font-size: clamp(7px, 0.72vw, 10px); color: #94a3b8; }
 
-/* Independent Rotating Photorealistic Steering Wheel on Bare Column Hub */
+/* Independent Rotating Photorealistic Steering Wheel — dead-centered on bare hub (32.0%, 64.9%) */
 .wheel-wrap {
-  position: absolute; left: 23.2%; top: 52.0%; width: 17.4%; aspect-ratio: 1 / 1;
+  position: absolute; left: 23.8%; top: 50.3%; width: 16.4%; aspect-ratio: 1 / 1;
   z-index: 5; touch-action: none; cursor: grab; display: grid; place-items: center;
 }
 .wheel-wrap:active { cursor: grabbing; }
@@ -154,67 +201,46 @@ html, body {
 .infotainment {
   position: absolute; left: 42.2%; top: 48.8%; width: 27.8%; height: 22.4%; z-index: 5;
   background: linear-gradient(160deg, rgba(10, 16, 28, 0.95), rgba(4, 7, 14, 0.98));
-  border-radius: 5px; padding: clamp(5px, 0.7vw, 10px);
-  display: flex; flex-direction: column; justify-content: space-between; gap: clamp(4px, 0.55vw, 8px);
+  border-radius: 5px; padding: clamp(5px, 0.75vw, 11px);
+  display: flex; flex-direction: column; justify-content: space-between; gap: clamp(5px, 0.65vw, 9px);
   overflow: hidden;
   border: 1px solid rgba(56, 189, 248, 0.22);
 }
-.top-controls {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(5px, 0.6vw, 9px);
-  align-items: center; flex: 0 0 auto;
-}
 .media-main {
-  height: 100%; min-height: 28px; border-radius: 7px; padding: 4px 10px; cursor: pointer;
+  flex: 0 0 auto; width: 100%; min-height: 30px; border-radius: 8px; padding: 5px 12px; cursor: pointer;
   touch-action: manipulation; border: 1px solid rgba(56, 189, 248, 0.36);
-  background: linear-gradient(90deg, rgba(37, 99, 235, 0.4), rgba(14, 165, 233, 0.24));
-  color: #f8fafc; font-size: clamp(9px, 1.05vw, 14px); font-weight: 800;
-  display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.42), rgba(14, 165, 233, 0.26));
+  color: #f8fafc; font-size: clamp(10px, 1.15vw, 15px); font-weight: 800;
+  display: flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap;
 }
 .media-main.active { background: linear-gradient(90deg, #0284c7, #2563eb); box-shadow: 0 0 12px rgba(56, 189, 248, 0.48); }
-.eq-bars { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 11px; }
+.eq-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
 .eq-bars i { display: block; width: 2.5px; height: 3px; background: #94a3b8; border-radius: 1px; }
 .eq-bars.on i { background: #4ade80; animation: eqBounce 0.5s infinite alternate; }
 .eq-bars.on i:nth-child(2) { animation-delay: 0.15s; }
 .eq-bars.on i:nth-child(3) { animation-delay: 0.3s; }
 .eq-bars.on i:nth-child(4) { animation-delay: 0.1s; }
-@keyframes eqBounce { from { height: 2px; } to { height: 11px; } }
-
-.light-switch-btn {
-  display: flex; align-items: center; gap: 4px; padding: 2px 8px 2px 3px;
-  min-height: 30px; border-radius: 999px; cursor: pointer; touch-action: manipulation;
-  background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.3);
-  transition: transform 0.08s, border-color 0.12s;
-}
-.light-switch-btn:active { transform: scale(0.93); }
-.light-switch-btn.active { border-color: #fde047; box-shadow: 0 0 10px rgba(250, 204, 21, 0.45); }
-.light-img { width: clamp(22px, 2.5vw, 34px); height: clamp(22px, 2.5vw, 34px); object-fit: contain; pointer-events: none; }
-.light-cap { font-size: clamp(8px, 0.85vw, 11px); font-weight: 800; color: #cbd5e1; white-space: nowrap; }
-.light-switch-btn.active .light-cap { color: #fde047; }
+@keyframes eqBounce { from { height: 2px; } to { height: 12px; } }
 
 .media-transport {
   flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr);
-  gap: clamp(4px, 0.55vw, 8px);
+  gap: clamp(5px, 0.65vw, 9px);
 }
 .deck-btn {
   min-height: 0; width: 100%; height: 100%; touch-action: manipulation;
-  border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.32); border-radius: 8px;
   background: linear-gradient(180deg, #1d2638 0%, #101724 100%);
-  color: #f1f5f9; font-size: clamp(9px, 1.05vw, 14px); font-weight: 700; cursor: pointer;
+  color: #f1f5f9; font-size: clamp(10px, 1.15vw, 15px); font-weight: 700; cursor: pointer;
   display: flex; align-items: center; justify-content: center; white-space: nowrap;
 }
 .deck-btn:active { transform: scale(0.94); border-color: #38bdf8; background: #1e293b; }
 
-.util-row {
-  flex: 0 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(4px, 0.55vw, 8px);
+.swing-wide {
+  flex: 0 0 auto; width: 100%; min-height: 28px; border-radius: 7px; touch-action: manipulation;
+  border: 1px solid rgba(148, 163, 184, 0.32); background: rgba(15, 23, 42, 0.94);
+  color: #e2e8f0; font-size: clamp(9px, 1.0vw, 13px); font-weight: 800; padding: 4px; cursor: pointer;
 }
-.util-btn {
-  min-height: 26px; border-radius: 6px; touch-action: manipulation;
-  border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(15, 23, 42, 0.94);
-  color: #e2e8f0; font-size: clamp(8px, 0.9vw, 12px); font-weight: 800; padding: 3px 4px; cursor: pointer;
-  white-space: nowrap;
-}
-.util-btn.active { background: #0369a1; border-color: #38bdf8; color: #fff; }
-.horn-btn:active { background: #a16207; border-color: #facc15; }
+.swing-wide.active { background: #0369a1; border-color: #38bdf8; color: #fff; }
 
 /* Center tunnel occupied by .console-mode above */
 
