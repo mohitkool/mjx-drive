@@ -50,6 +50,8 @@ const state = {
   dragStartPointer: 0,
   dragStartAngle: 0,
   lightMode: 0,
+  weatherMode: 0, // 0: sunny, 1: rain, 2: snow, 3: night
+  soundOn: true,
   swingOn: false,
   musicOn: false,
   parkOn: false,
@@ -65,6 +67,8 @@ const els = {
   statusBadge: document.getElementById('statusBadge'),
   connectBtn: document.getElementById('connectBtn'),
   disconnectBtn: document.getElementById('disconnectBtn'),
+  weatherBtn: document.getElementById('weatherBtn'),
+  soundBtn: document.getElementById('soundBtn'),
   logToggleBtn: document.getElementById('logToggleBtn'),
   logDrawer: document.getElementById('logDrawer'),
   wheelWrap: document.getElementById('wheelWrap'),
@@ -370,8 +374,239 @@ document.getElementById('swingBtn').addEventListener('click', (e) => {
   tx(state.swingOn ? COMMANDS.swingOn : COMMANDS.swingOff);
 });
 
+// --- Procedural In-App Car Audio (Web Audio API, 100% offline) ---
+const audio = {
+  ctx: null,
+  osc1: null,
+  osc2: null,
+  engineGain: null,
+  engineFilter: null,
+  rainGain: null,
+  unlocked: false,
+};
+
+function initAudio() {
+  if (audio.ctx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ac = new AC();
+  const engineFilter = ac.createBiquadFilter();
+  engineFilter.type = 'lowpass';
+  engineFilter.frequency.value = 180;
+  const engineGain = ac.createGain();
+  engineGain.gain.value = 0;
+
+  const osc1 = ac.createOscillator();
+  osc1.type = 'sawtooth';
+  osc1.frequency.value = 46;
+  const osc2 = ac.createOscillator();
+  osc2.type = 'triangle';
+  osc2.frequency.value = 92;
+
+  osc1.connect(engineFilter);
+  osc2.connect(engineFilter);
+  engineFilter.connect(engineGain);
+  engineGain.connect(ac.destination);
+  osc1.start();
+  osc2.start();
+
+  // Filtered noise loop for ambient rain patter
+  const bufSize = ac.sampleRate * 2;
+  const noiseBuf = ac.createBuffer(1, bufSize, ac.sampleRate);
+  const data = noiseBuf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+  const rainSrc = ac.createBufferSource();
+  rainSrc.buffer = noiseBuf;
+  rainSrc.loop = true;
+  const rainFilter = ac.createBiquadFilter();
+  rainFilter.type = 'bandpass';
+  rainFilter.frequency.value = 1400;
+  rainFilter.Q.value = 0.6;
+  const rainGain = ac.createGain();
+  rainGain.gain.value = 0;
+  rainSrc.connect(rainFilter);
+  rainFilter.connect(rainGain);
+  rainGain.connect(ac.destination);
+  rainSrc.start();
+
+  audio.ctx = ac;
+  audio.osc1 = osc1;
+  audio.osc2 = osc2;
+  audio.engineFilter = engineFilter;
+  audio.engineGain = engineGain;
+  audio.rainGain = rainGain;
+}
+
+function unlockAudio() {
+  if (!state.soundOn) return;
+  initAudio();
+  if (audio.ctx && audio.ctx.state === 'suspended') {
+    audio.ctx.resume().then(() => { audio.unlocked = true; }).catch(() => {});
+  } else if (audio.ctx) {
+    audio.unlocked = true;
+  }
+}
+
+function playHornTone() {
+  if (!state.soundOn) return;
+  unlockAudio();
+  if (!audio.ctx) return;
+  const ac = audio.ctx;
+  const now = ac.currentTime;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.exponentialRampToValueAtTime(0.16, now + 0.02);
+  g.gain.setValueAtTime(0.16, now + 0.24);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+  g.connect(ac.destination);
+  [410, 515].forEach((freq) => {
+    const o = ac.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.value = freq;
+    o.connect(g);
+    o.start(now);
+    o.stop(now + 0.36);
+  });
+}
+
+function syncAudio(now) {
+  if (!audio.ctx || !audio.engineGain) return;
+  const t = audio.ctx.currentTime;
+  if (!state.soundOn || audio.ctx.state !== 'running') {
+    audio.engineGain.gain.setTargetAtTime(0, t, 0.08);
+    audio.rainGain.gain.setTargetAtTime(0, t, 0.12);
+    return;
+  }
+  const active = !state.parkOn && state.throttle !== 0;
+  const ratio = Math.min(1, state.kmh / 36);
+  const baseFreq = 44 + ratio * 92 + (active ? 8 + state.speedLevel * 4 : 0);
+  audio.osc1.frequency.setTargetAtTime(baseFreq, t, 0.06);
+  audio.osc2.frequency.setTargetAtTime(baseFreq * 2.01, t, 0.06);
+  audio.engineFilter.frequency.setTargetAtTime(160 + ratio * 520, t, 0.08);
+  audio.engineGain.gain.setTargetAtTime(active ? 0.075 : 0.025, t, 0.1);
+  audio.rainGain.gain.setTargetAtTime(state.weatherMode === 1 ? 0.045 : 0, t, 0.2);
+}
+
+// Auto-attempt audio start on load and unlock on first user interaction.
+initAudio();
+window.addEventListener('pointerdown', unlockAudio, { passive: true });
+window.addEventListener('keydown', unlockAudio, { passive: true });
+
+if (els.soundBtn) {
+  els.soundBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    initAudio();
+    if (audio.ctx && audio.ctx.state === 'suspended' && state.soundOn) {
+      // First press when browser blocked autoplay enables audio cleanly.
+      audio.ctx.resume().then(() => { audio.unlocked = true; }).catch(() => {});
+      els.soundBtn.textContent = '🔊 ON';
+      els.soundBtn.classList.add('active');
+      els.soundBtn.classList.remove('muted');
+      return;
+    }
+    state.soundOn = !state.soundOn;
+    if (state.soundOn) {
+      unlockAudio();
+      els.soundBtn.textContent = '🔊 ON';
+      els.soundBtn.classList.add('active');
+      els.soundBtn.classList.remove('muted');
+    } else {
+      els.soundBtn.textContent = '🔇 MUTE';
+      els.soundBtn.classList.remove('active');
+      els.soundBtn.classList.add('muted');
+    }
+  });
+}
+
+// --- Weather / Outside Scenery Mode ---
+const WEATHERS = [
+  { key: 'sunny', label: '☀ Sunny' },
+  { key: 'rain', label: '🌧 Rain' },
+  { key: 'snow', label: '❄ Snow' },
+  { key: 'night', label: '🌙 Night' },
+];
+const rainDrops = Array.from({ length: 72 }, () => ({
+  x: Math.random(), y: Math.random(), len: 0.06 + Math.random() * 0.09, spd: 1.5 + Math.random() * 1.1,
+}));
+const snowFlakes = Array.from({ length: 85 }, () => ({
+  x: Math.random(), y: Math.random(), r: 1.2 + Math.random() * 2.8, spd: 0.22 + Math.random() * 0.35, drift: (Math.random() - 0.5) * 0.14,
+}));
+const stars = Array.from({ length: 48 }, () => ({
+  x: Math.random(), y: Math.random() * 0.52, r: 0.7 + Math.random() * 1.4, phase: Math.random() * 6.28,
+}));
+
+if (els.weatherBtn) {
+  els.weatherBtn.addEventListener('click', () => {
+    state.weatherMode = (state.weatherMode + 1) % WEATHERS.length;
+    els.weatherBtn.textContent = WEATHERS[state.weatherMode].label;
+  });
+}
+
+function drawWeatherOverlay(w, h, dt, now) {
+  const mode = WEATHERS[state.weatherMode].key;
+  if (mode === 'rain') {
+    ctx.fillStyle = 'rgba(15, 28, 48, 0.42)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    rainDrops.forEach((d) => {
+      d.y = (d.y + dt * d.spd) % 1.1;
+      d.x = (d.x - dt * 0.28 + 1.2) % 1.2;
+      const rx = d.x * w;
+      const ry = d.y * h;
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 10, ry + d.len * h);
+    });
+    ctx.stroke();
+    // Subtle windshield wiper sweep
+    const sweep = Math.sin(now * 0.0042) * 0.85;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(10, 14, 22, 0.78)';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.36, h * 0.96);
+    ctx.lineTo(w * 0.36 + Math.sin(sweep) * h * 0.72, h * 0.96 - Math.cos(sweep) * h * 0.72);
+    ctx.moveTo(w * 0.64, h * 0.96);
+    ctx.lineTo(w * 0.64 + Math.sin(sweep) * h * 0.72, h * 0.96 - Math.cos(sweep) * h * 0.72);
+    ctx.stroke();
+    ctx.restore();
+  } else if (mode === 'snow') {
+    ctx.fillStyle = 'rgba(205, 228, 250, 0.24)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+    snowFlakes.forEach((f) => {
+      f.y = (f.y + dt * f.spd) % 1.05;
+      f.x = (f.x + dt * (f.drift - (state.angle / 90) * 0.16) + 1) % 1;
+      ctx.beginPath();
+      ctx.arc(f.x * w, f.y * h, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  } else if (mode === 'night') {
+    ctx.fillStyle = 'rgba(2, 6, 20, 0.68)';
+    ctx.fillRect(0, 0, w, h);
+    stars.forEach((s) => {
+      const a = 0.35 + 0.55 * Math.abs(Math.sin(now * 0.0018 + s.phase));
+      ctx.fillStyle = `rgba(226, 232, 240, ${a.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    // Warm headlight cones on road at night
+    const grad = ctx.createRadialGradient(w * 0.5, h * 0.98, 10, w * 0.5, h * 0.75, w * 0.42);
+    grad.addColorStop(0, 'rgba(254, 240, 138, 0.42)');
+    grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, h * 0.4, w, h * 0.6);
+  }
+}
+
 document.querySelectorAll('[data-cmd="horn"], [data-cmd="musicPrev"], [data-cmd="musicNext"], [data-cmd="volUp"], [data-cmd="volDown"]')
-  .forEach((btn) => btn.addEventListener('click', () => tx(COMMANDS[btn.dataset.cmd])));
+  .forEach((btn) => btn.addEventListener('click', () => {
+    if (btn.dataset.cmd === 'horn') playHornTone();
+    tx(COMMANDS[btn.dataset.cmd]);
+  }));
 
 els.logToggleBtn.addEventListener('click', () => els.logDrawer.classList.toggle('hidden'));
 
@@ -487,6 +722,9 @@ function animateCockpit(now) {
     ctx.fillStyle = 'rgba(4, 10, 28, 0.36)';
     ctx.fillRect(0, 0, w, h);
   }
+
+  drawWeatherOverlay(w, h, dt, now);
+  syncAudio(now);
 
   if (state.throttle !== 0) {
     ctx.save();

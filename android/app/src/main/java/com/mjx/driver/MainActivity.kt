@@ -72,6 +72,7 @@ class MainActivity : AppCompatActivity() {
             overScrollMode = View.OVER_SCROLL_NEVER
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
             settings.allowFileAccess = true
             @Suppress("DEPRECATION")
             settings.allowFileAccessFromFileURLs = true
