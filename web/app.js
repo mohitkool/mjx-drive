@@ -182,8 +182,8 @@ function syncDriveLoop() {
       clearInterval(state.timer);
       state.timer = null;
     }
-    // Always match master: stop timer and immediately send STOP on release.
-    tx(COMMANDS.stop, 'stop');
+    // 3x STOP burst (after cancelling all pending timers) prevents single NO_RESPONSE drop.
+    sendBurst(COMMANDS.stop, 'stop');
     return;
   }
 
