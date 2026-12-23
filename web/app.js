@@ -374,43 +374,94 @@ document.getElementById('swingBtn').addEventListener('click', (e) => {
   tx(state.swingOn ? COMMANDS.swingOn : COMMANDS.swingOff);
 });
 
-// --- Procedural In-App Car Audio (Web Audio API, 100% offline) ---
+// --- Procedural Lamborghini V10 Car Audio (Web Audio API, 100% offline) ---
 const audio = {
   ctx: null,
-  osc1: null,
-  osc2: null,
-  engineGain: null,
+  oscSub: null,
+  oscBankA: null,
+  oscBankB: null,
+  oscScream: null,
+  screamGain: null,
+  exhaustBody: null,
   engineFilter: null,
+  engineGain: null,
+  noiseBuf: null,
   rainGain: null,
+  wasActive: false,
   unlocked: false,
 };
+
+function makeExhaustCurve(drive = 2.8) {
+  const n = 256;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / n - 1;
+    curve[i] = Math.tanh(x * drive);
+  }
+  return curve;
+}
 
 function initAudio() {
   if (audio.ctx) return;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   const ac = new AC();
+
+  const shaper = ac.createWaveShaper();
+  shaper.curve = makeExhaustCurve(3.2);
+  shaper.oversample = '2x';
+
+  const exhaustBody = ac.createBiquadFilter();
+  exhaustBody.type = 'peaking';
+  exhaustBody.frequency.value = 520;
+  exhaustBody.Q.value = 1.6;
+  exhaustBody.gain.value = 7;
+
   const engineFilter = ac.createBiquadFilter();
   engineFilter.type = 'lowpass';
-  engineFilter.frequency.value = 180;
+  engineFilter.frequency.value = 380;
+  engineFilter.Q.value = 2.2;
+
   const engineGain = ac.createGain();
   engineGain.gain.value = 0;
 
-  const osc1 = ac.createOscillator();
-  osc1.type = 'sawtooth';
-  osc1.frequency.value = 46;
-  const osc2 = ac.createOscillator();
-  osc2.type = 'triangle';
-  osc2.frequency.value = 92;
+  // V10 firing harmonic stack: sub crank + twin detuned 2.5x banks + 5x redline scream
+  const oscSub = ac.createOscillator();
+  oscSub.type = 'triangle';
+  oscSub.frequency.value = 58;
+  const subGain = ac.createGain();
+  subGain.gain.value = 0.55;
 
-  osc1.connect(engineFilter);
-  osc2.connect(engineFilter);
-  engineFilter.connect(engineGain);
-  engineGain.connect(ac.destination);
-  osc1.start();
-  osc2.start();
+  const oscBankA = ac.createOscillator();
+  oscBankA.type = 'sawtooth';
+  oscBankA.frequency.value = 145;
+  const bankAGain = ac.createGain();
+  bankAGain.gain.value = 0.42;
 
-  // Filtered noise loop for ambient rain patter
+  const oscBankB = ac.createOscillator();
+  oscBankB.type = 'sawtooth';
+  oscBankB.frequency.value = 147;
+  const bankBGain = ac.createGain();
+  bankBGain.gain.value = 0.38;
+
+  const oscScream = ac.createOscillator();
+  oscScream.type = 'sawtooth';
+  oscScream.frequency.value = 290;
+  const screamGain = ac.createGain();
+  screamGain.gain.value = 0.08;
+
+  oscSub.connect(subGain).connect(shaper);
+  oscBankA.connect(bankAGain).connect(shaper);
+  oscBankB.connect(bankBGain).connect(shaper);
+  oscScream.connect(screamGain).connect(shaper);
+  shaper.connect(exhaustBody).connect(engineFilter).connect(engineGain).connect(ac.destination);
+
+  oscSub.start();
+  oscBankA.start();
+  oscBankB.start();
+  oscScream.start();
+
+  // Filtered noise loop for ambient rain patter + overrun exhaust pops
   const bufSize = ac.sampleRate * 2;
   const noiseBuf = ac.createBuffer(1, bufSize, ac.sampleRate);
   const data = noiseBuf.getChannelData(0);
@@ -430,11 +481,36 @@ function initAudio() {
   rainSrc.start();
 
   audio.ctx = ac;
-  audio.osc1 = osc1;
-  audio.osc2 = osc2;
+  audio.oscSub = oscSub;
+  audio.oscBankA = oscBankA;
+  audio.oscBankB = oscBankB;
+  audio.oscScream = oscScream;
+  audio.screamGain = screamGain;
+  audio.exhaustBody = exhaustBody;
   audio.engineFilter = engineFilter;
   audio.engineGain = engineGain;
+  audio.noiseBuf = noiseBuf;
   audio.rainGain = rainGain;
+}
+
+function playExhaustCrackle() {
+  if (!state.soundOn || !audio.ctx || audio.ctx.state !== 'running' || !audio.noiseBuf) return;
+  const ac = audio.ctx;
+  [0, 0.09, 0.2].forEach((offset, idx) => {
+    const start = ac.currentTime + offset;
+    const src = ac.createBufferSource();
+    src.buffer = audio.noiseBuf;
+    const bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 260 + idx * 110;
+    bp.Q.value = 1.4;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.001, start);
+    g.gain.exponentialRampToValueAtTime(0.09 - idx * 0.02, start + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.001, start + 0.075);
+    src.connect(bp).connect(g).connect(ac.destination);
+    src.start(start, Math.random() * 0.8, 0.085);
+  });
 }
 
 function unlockAudio() {
@@ -478,12 +554,23 @@ function syncAudio(now) {
     return;
   }
   const active = !state.parkOn && state.throttle !== 0;
+  if (audio.wasActive && !active && state.kmh > 4) {
+    playExhaustCrackle();
+  }
+  audio.wasActive = active;
+
   const ratio = Math.min(1, state.kmh / 36);
-  const baseFreq = 44 + ratio * 92 + (active ? 8 + state.speedLevel * 4 : 0);
-  audio.osc1.frequency.setTargetAtTime(baseFreq, t, 0.06);
-  audio.osc2.frequency.setTargetAtTime(baseFreq * 2.01, t, 0.06);
-  audio.engineFilter.frequency.setTargetAtTime(160 + ratio * 520, t, 0.08);
-  audio.engineGain.gain.setTargetAtTime(active ? 0.075 : 0.025, t, 0.1);
+  const idleFlutter = Math.sin(now * 0.032) * 1.4;
+  // Aggressive V10 rpm sweep (deep idle thump -> high-pitched metallic scream)
+  const crankHz = 56 + ratio * 102 + (active ? 14 + state.speedLevel * 10 : idleFlutter);
+  audio.oscSub.frequency.setTargetAtTime(crankHz, t, 0.05);
+  audio.oscBankA.frequency.setTargetAtTime(crankHz * 2.5, t, 0.045);
+  audio.oscBankB.frequency.setTargetAtTime(crankHz * 2.525, t, 0.045);
+  audio.oscScream.frequency.setTargetAtTime(crankHz * 5.0, t, 0.04);
+  audio.screamGain.gain.setTargetAtTime(active ? 0.16 + ratio * 0.28 : 0.04, t, 0.08);
+  audio.exhaustBody.frequency.setTargetAtTime(420 + ratio * 980, t, 0.06);
+  audio.engineFilter.frequency.setTargetAtTime(340 + ratio * 2400 + (active ? 420 : 0), t, 0.07);
+  audio.engineGain.gain.setTargetAtTime(active ? 0.095 + ratio * 0.03 : 0.032, t, 0.08);
   audio.rainGain.gain.setTargetAtTime(state.weatherMode === 1 ? 0.045 : 0, t, 0.2);
 }
 
