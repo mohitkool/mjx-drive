@@ -160,6 +160,23 @@ html, body {
 }
 .dash-light.active .light-cap { color: #fde047; }
 
+/* Recessed Emergency STOP Button below Light Switch on Left Dash */
+.dash-stop {
+  position: absolute; left: 18.8%; top: 82.0%; transform: translate(-50%, -50%);
+  height: 11.2%; width: auto; aspect-ratio: 1 / 1; z-index: 6;
+  min-width: 46px; min-height: 46px; padding: 0; border-radius: 50%;
+  border: 2.5px solid #475569;
+  background: radial-gradient(circle at 35% 30%, #f87171 0%, #dc2626 56%, #7f1d1d 100%);
+  color: #fff; font-size: clamp(9px, 1.0vw, 13px); font-weight: 900; letter-spacing: 0.7px;
+  cursor: pointer; touch-action: manipulation;
+  box-shadow: 0 0 0 2px #0f172a, inset 0 2px 4px rgba(255, 255, 255, 0.3), 0 0 14px rgba(239, 68, 68, 0.65);
+  transition: transform 0.07s, box-shadow 0.1s;
+}
+.dash-stop:active {
+  transform: translate(-50%, -50%) scale(0.91);
+  box-shadow: 0 0 0 2px #0f172a, 0 0 22px rgba(248, 113, 113, 0.9);
+}
+
 /* Digital Instrument Cluster inside Car's Original Binnacle Hood */
 .binnacle-hud {
   position: absolute; left: 26.2%; top: 49.0%; width: 13.8%; height: 8.2%; z-index: 4;

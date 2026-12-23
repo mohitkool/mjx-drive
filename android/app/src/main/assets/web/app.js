@@ -307,6 +307,24 @@ if (els.modeCycleBtn) {
   });
 }
 
+const stopBtn = document.getElementById('stopBtn');
+if (stopBtn) {
+  stopBtn.addEventListener('click', () => {
+    activePedalPointerId = null;
+    document.querySelectorAll('.pedal-btn.active').forEach((b) => b.classList.remove('active'));
+    state.throttle = 0;
+    setSteerAngle(0);
+    clearPendingTimers();
+    if (state.timer) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+    sendBurst(COMMANDS.stop, 'stop-btn');
+    els.gearIndicator.textContent = state.parkOn ? 'P' : 'N';
+    els.motionBadge.textContent = state.parkOn ? 'PARKED' : 'IDLE';
+  });
+}
+
 document.getElementById('lightBtn').addEventListener('click', (e) => {
   state.lightMode = (state.lightMode + 1) % 3;
   const modes = [
