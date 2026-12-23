@@ -110,11 +110,25 @@ function speedCmdKey(level = state.speedLevel) {
   return `speed${Math.max(1, Math.min(3, level))}`;
 }
 
+let burstTimers = [];
+let driveStartTimer = null;
+
+function clearPendingTimers() {
+  if (driveStartTimer) {
+    clearTimeout(driveStartTimer);
+    driveStartTimer = null;
+  }
+  burstTimers.forEach((id) => clearTimeout(id));
+  burstTimers = [];
+}
+
 function sendBurst(bytes, label) {
+  burstTimers.forEach((id) => clearTimeout(id));
+  burstTimers = [];
   log(`TX: ${toHex(bytes)} (${label})`);
   tx(bytes);
-  setTimeout(() => tx(bytes), 70);
-  setTimeout(() => tx(bytes), 140);
+  burstTimers.push(setTimeout(() => tx(bytes), 65));
+  burstTimers.push(setTimeout(() => tx(bytes), 130));
 }
 
 function sendSpeedBurst(level = state.speedLevel, reason = 'speed') {
@@ -163,10 +177,15 @@ function syncDriveLoop() {
   els.motionBadge.textContent = state.parkOn ? 'PARKED' : (key === 'stop' ? 'IDLE' : key.toUpperCase());
 
   if (key === 'stop') {
+    if (driveStartTimer) {
+      clearTimeout(driveStartTimer);
+      driveStartTimer = null;
+    }
     if (state.timer) {
       clearInterval(state.timer);
       state.timer = null;
-      tx(COMMANDS.stop);
+      // Triple STOP burst guarantees MCU exits latched forward/reverse mode.
+      sendBurst(COMMANDS.stop, 'stop');
     }
     return;
   }
@@ -175,13 +194,17 @@ function syncDriveLoop() {
     // Space speed mode sync before drive frame so Chrome Web Bluetooth never collides.
     if (state.throttle !== 0) {
       tx(COMMANDS[speedCmdKey()], speedCmdKey());
-      setTimeout(() => {
-        if (state.timer) tx(COMMANDS[currentDriveKey()]);
+      driveStartTimer = setTimeout(() => {
+        driveStartTimer = null;
+        if (state.timer && currentDriveKey() !== 'stop') tx(COMMANDS[currentDriveKey()]);
       }, 65);
     } else {
       tx(COMMANDS[key]);
     }
-    state.timer = setInterval(() => tx(COMMANDS[currentDriveKey()]), 100);
+    state.timer = setInterval(() => {
+      const k = currentDriveKey();
+      if (k !== 'stop') tx(COMMANDS[k]);
+    }, 100);
     return;
   }
   tx(COMMANDS[key]);
@@ -238,15 +261,31 @@ els.wheelWrap.addEventListener('wheel', (e) => {
   wheelIdleTimer = setTimeout(() => setSteerAngle(0), 550);
 }, { passive: false });
 
+let activePedalPointerId = null;
+
+function forceReleasePedals() {
+  activePedalPointerId = null;
+  document.querySelectorAll('.pedal-btn.active').forEach((b) => b.classList.remove('active'));
+  if (state.throttle !== 0 || state.timer) {
+    state.throttle = 0;
+    clearPendingTimers();
+    syncDriveLoop();
+  }
+}
+
 document.querySelectorAll('.pedal-btn').forEach((btn) => {
   const dir = btn.dataset.cmd === 'forward' ? 1 : -1;
   btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    activePedalPointerId = e.pointerId;
+    try { btn.setPointerCapture(e.pointerId); } catch {}
     btn.classList.add('active');
     state.throttle = dir;
     syncDriveLoop();
   });
-  const release = () => {
+  const release = (e) => {
+    if (e && activePedalPointerId !== null && e.pointerId !== activePedalPointerId) return;
+    activePedalPointerId = null;
     btn.classList.remove('active');
     if (state.throttle === dir) {
       state.throttle = 0;
@@ -255,7 +294,18 @@ document.querySelectorAll('.pedal-btn').forEach((btn) => {
   };
   btn.addEventListener('pointerup', release);
   btn.addEventListener('pointercancel', release);
-  btn.addEventListener('pointerleave', release);
+  btn.addEventListener('lostpointercapture', release);
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (activePedalPointerId !== null && e.pointerId === activePedalPointerId) forceReleasePedals();
+});
+window.addEventListener('pointercancel', (e) => {
+  if (activePedalPointerId !== null && e.pointerId === activePedalPointerId) forceReleasePedals();
+});
+window.addEventListener('blur', forceReleasePedals);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) forceReleasePedals();
 });
 
 if (els.modeCycleBtn) {
