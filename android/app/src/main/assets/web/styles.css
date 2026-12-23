@@ -70,9 +70,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, 
   transform: skewX(-10deg) rotate(-1deg);
 }
 
-/* Left Dash 3-Button Mode Switch Pod PNG (fits inside left dash panel) */
+/* Left Dash 3-Button Mode Switch Pod PNG (wider thumb target, clear of wheel) */
 .mode-pod-wrap {
-  position: absolute; left: 14.8%; top: 52.8%; width: 7.4%; aspect-ratio: 320 / 120; z-index: 6;
+  position: absolute; left: 11.4%; top: 52.0%; width: 11.4%; aspect-ratio: 320 / 120; z-index: 6;
   filter: drop-shadow(0 4px 8px rgba(0,0,0,0.9));
 }
 .mode-pod-img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; display: block; }
@@ -136,79 +136,83 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, 
 .wheel-horn:hover { border-color: rgba(250, 204, 21, 0.55); }
 .wheel-horn:active { background: rgba(250, 204, 21, 0.2); }
 
-/* Separate Photorealistic Headlight Switch PNG on Upper Console Dial */
+/* Separate Photorealistic Headlight Switch PNG (46px+ mobile tap target) */
 .light-switch-btn {
-  position: absolute; left: 47.7%; top: 53.4%; width: 2.6%; aspect-ratio: 1 / 1; z-index: 6;
-  padding: 0; border: 0; background: transparent; cursor: pointer;
-  filter: drop-shadow(0 3px 6px rgba(0,0,0,0.9));
+  position: absolute; left: 43.0%; top: 52.5%; width: 5.4%; aspect-ratio: 1 / 1; z-index: 6;
+  min-width: 46px; min-height: 46px; touch-action: manipulation;
+  padding: 2px; border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,0.9));
   transition: transform 0.08s;
 }
 .light-switch-btn:active { transform: scale(0.9); }
 .light-img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; display: block; }
-.light-tag {
-  position: absolute; left: 50%; bottom: -26%; transform: translateX(-50%);
-  font-size: 7px; font-weight: 900; color: #cbd5e1; background: rgba(2,6,23,0.8);
-  padding: 1px 4px; border-radius: 3px; pointer-events: none;
-}
 
-/* Realistic CarPlay Music & Drive Controls (Light removed) */
+/* Realistic CarPlay Music & Drive Controls (spaced 2x2 grid for mobile thumbs) */
 .infotainment {
-  position: absolute; left: 51.1%; top: 52.2%; width: 7.3%; height: 18.2%; z-index: 5;
-  background: linear-gradient(160deg, rgba(14, 21, 36, 0.94), rgba(5, 9, 17, 0.96));
-  border-radius: 7px; padding: 4px; border: 1px solid rgba(56, 189, 248, 0.25);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+  position: absolute; left: 49.4%; top: 42.5%; width: 15.6%; height: 39.0%; z-index: 5;
+  background: linear-gradient(160deg, rgba(12, 19, 34, 0.94), rgba(5, 9, 17, 0.97));
+  border-radius: 10px; padding: 4px 5px; border: 1px solid rgba(56, 189, 248, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 8px 20px rgba(0,0,0,0.65);
   display: flex; flex-direction: column; justify-content: space-between; gap: 3px;
+  overflow: hidden;
 }
-.info-top { display: flex; justify-content: space-between; align-items: center; padding: 0 2px; }
-.info-brand { font-size: 6px; font-weight: 900; letter-spacing: 0.8px; color: #38bdf8; }
-.drive-tm { font-size: 7px; font-family: monospace; color: #94a3b8; }
+.info-top { display: flex; justify-content: space-between; align-items: center; padding: 0 2px; flex: 0 0 auto; line-height: 1; }
+.info-brand { font-size: clamp(7px, 0.72vw, 10px); font-weight: 800; letter-spacing: 0.7px; color: #38bdf8; }
+.drive-tm { font-size: clamp(8px, 0.8vw, 11px); font-family: monospace; color: #94a3b8; }
 
 .info-media-card {
-  background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(148, 163, 184, 0.16);
-  border-radius: 5px; padding: 4px 3px; display: flex; flex-direction: column; gap: 4px;
+  flex: 1 1 auto; min-height: 0;
+  background: rgba(30, 41, 59, 0.52); border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 7px; padding: 4px; display: flex; flex-direction: column; gap: 4px;
 }
 .media-main {
-  width: 100%; border: 0; border-radius: 4px; padding: 4px; cursor: pointer;
-  background: linear-gradient(90deg, rgba(37, 99, 235, 0.35), rgba(14, 165, 233, 0.2));
-  color: #f8fafc; font-size: 7px; font-weight: 800;
-  display: flex; align-items: center; justify-content: center; gap: 4px;
+  width: 100%; flex: 0 0 auto; min-height: 24px; border: 0; border-radius: 6px; padding: 4px 5px; cursor: pointer;
+  touch-action: manipulation;
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.38), rgba(14, 165, 233, 0.25));
+  color: #f8fafc; font-size: clamp(8px, 0.85vw, 11px); font-weight: 800;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
 }
-.media-main.active { background: linear-gradient(90deg, #0284c7, #2563eb); box-shadow: 0 0 8px rgba(56, 189, 248, 0.45); }
-.eq-bars { display: inline-flex; align-items: flex-end; gap: 1px; height: 8px; }
+.media-main.active { background: linear-gradient(90deg, #0284c7, #2563eb); box-shadow: 0 0 10px rgba(56, 189, 248, 0.45); }
+.eq-bars { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 10px; }
 .eq-bars i { display: block; width: 2px; height: 3px; background: #94a3b8; border-radius: 1px; }
 .eq-bars.on i { background: #4ade80; animation: eqBounce 0.5s infinite alternate; }
 .eq-bars.on i:nth-child(2) { animation-delay: 0.15s; }
 .eq-bars.on i:nth-child(3) { animation-delay: 0.3s; }
 .eq-bars.on i:nth-child(4) { animation-delay: 0.1s; }
-@keyframes eqBounce { from { height: 2px; } to { height: 8px; } }
+@keyframes eqBounce { from { height: 2px; } to { height: 10px; } }
 
-.media-transport { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+.media-transport { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
 .round-btn {
-  border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 999px; background: rgba(15, 23, 42, 0.85);
-  color: #e2e8f0; font-size: 7px; padding: 3px 0; cursor: pointer;
+  min-height: 0; width: 100%; height: 100%; touch-action: manipulation;
+  border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 7px; background: rgba(15, 23, 42, 0.9);
+  color: #f1f5f9; font-size: clamp(8px, 0.85vw, 12px); font-weight: 700; padding: 2px 3px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; white-space: nowrap;
 }
-.round-btn:active { transform: scale(0.9); background: #1e293b; }
+.round-btn:active { transform: scale(0.94); background: #1e293b; border-color: #38bdf8; }
 
-.info-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.info-quick { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .quick-btn {
-  border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 4px; background: rgba(15, 23, 42, 0.9);
-  color: #e2e8f0; font-size: 6.5px; font-weight: 800; padding: 4px 2px; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; gap: 2px;
+  min-height: 24px; touch-action: manipulation;
+  border: 1px solid rgba(148, 163, 184, 0.26); border-radius: 6px; background: rgba(15, 23, 42, 0.92);
+  color: #e2e8f0; font-size: clamp(8px, 0.82vw, 11px); font-weight: 800; padding: 3px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap;
 }
 .quick-btn.active { background: #0369a1; border-color: #38bdf8; color: #fff; }
 
 .console-stop {
-  position: absolute; left: 53.3%; top: 72.8%; width: 2.5%; aspect-ratio: 1 / 1; z-index: 6;
-  border-radius: 50%; border: 2px solid #fca5a5; background: rgba(220, 38, 38, 0.9);
-  color: #fff; font-size: 6.5px; font-weight: 900; cursor: pointer; padding: 0;
-  box-shadow: 0 0 10px rgba(239, 68, 68, 0.75);
+  position: absolute; left: 57.2%; top: 82.8%; transform: translateX(-50%);
+  width: 5.0%; aspect-ratio: 1 / 1; min-width: 44px; min-height: 44px; z-index: 6;
+  touch-action: manipulation;
+  border-radius: 50%; border: 2px solid #fca5a5; background: rgba(220, 38, 38, 0.92);
+  color: #fff; font-size: clamp(8px, 0.78vw, 11px); font-weight: 900; cursor: pointer; padding: 0;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.75);
 }
-.console-stop:active { transform: scale(0.9); }
+.console-stop:active { transform: translateX(-50%) scale(0.92); }
 
 /* Independent Photorealistic Aluminum Pedals on Right / Co-Driver Side */
 .codriver-pedals {
-  position: absolute; left: 61%; top: 64%; width: 20%; height: 26%; z-index: 6;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end;
+  position: absolute; left: 66.2%; top: 64%; width: 20%; height: 26%; z-index: 6;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: end;
 }
 .pedal-btn {
   position: relative; width: 100%; height: 100%; padding: 0; border: 0; background: transparent;
