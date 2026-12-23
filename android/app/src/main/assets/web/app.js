@@ -275,7 +275,7 @@ document.getElementById('lightBtn').addEventListener('click', (e) => {
   ];
   const [label, cmd, glow, imgSrc] = modes[state.lightMode];
   e.currentTarget.classList.toggle('active', state.lightMode > 0);
-  if (els.lightLbl) els.lightLbl.textContent = `LIGHT ${label}`;
+  if (els.lightLbl) els.lightLbl.textContent = label;
   els.lightImg.src = imgSrc;
   els.headlightGlow.className = `headlight-glow ${glow}`.trim();
   tx(cmd, `light-${label.toLowerCase()}`);
