@@ -42,6 +42,18 @@
 
       <!-- Left dash clean (mode selector moved to single cycling center-tunnel button) -->
 
+      <!-- Digital Gauge Cluster inside Car's Original Instrument Binnacle -->
+      <div class="binnacle-hud">
+        <div class="speedo-cluster">
+          <img src="speedo-dial.png" alt="Speedometer" class="speedo-dial" draggable="false">
+          <img src="speedo-needle.png" alt="Needle" id="speedoNeedle" class="speedo-needle" draggable="false">
+        </div>
+        <div class="binnacle-stats">
+          <div class="binnacle-speed"><span id="kmhText">0</span><small>km/h</small></div>
+          <div class="binnacle-sub"><b id="gearIndicator">N</b><span class="drive-tm" id="driveTime">00:00</span></div>
+        </div>
+      </div>
+
       <!-- Independent Rotating Photorealistic Steering Wheel on Bare Column Hub -->
       <div id="wheelWrap" class="wheel-wrap" aria-label="Steering Wheel">
         <div id="steeringWheel" class="wheel-rotor">
@@ -50,47 +62,30 @@
         <button class="wheel-horn" data-cmd="horn" type="button" title="Horn"></button>
       </div>
 
-      <!-- Wide Built-In Supercar Touchscreen (fits INSIDE dashboard screen bezel) -->
+      <!-- Wide Built-In Supercar Touchscreen — Full Width for Large Controls -->
       <div class="infotainment">
-        <div class="screen-left">
-          <div class="speedo-cluster">
-            <img src="speedo-dial.png" alt="Speedometer" class="speedo-dial" draggable="false">
-            <img src="speedo-needle.png" alt="Needle" id="speedoNeedle" class="speedo-needle" draggable="false">
-            <div class="speedo-readout">
-              <span id="kmhText">0</span>
-              <small>km/h</small>
-              <b id="gearIndicator">N</b>
-            </div>
-          </div>
-          <div class="screen-meta">
-            <span class="drive-tm" id="driveTime">00:00</span>
-          </div>
+        <div class="top-controls">
+          <button class="media-main" id="musicBtn" data-cmd="music" type="button">
+            <span class="eq-bars" id="eqBars"><i></i><i></i><i></i><i></i></span>
+            <span>Music: <b id="musicLbl">OFF</b></span>
+          </button>
+          <button id="lightBtn" class="light-switch-btn" data-cmd="lights" type="button" title="Headlights">
+            <img src="light-off.png" alt="Light" id="lightImg" class="light-img" draggable="false">
+            <span id="lightLbl" class="light-cap">OFF</span>
+          </button>
         </div>
 
-        <div class="screen-right">
-          <div class="top-controls">
-            <button class="media-main" id="musicBtn" data-cmd="music" type="button">
-              <span class="eq-bars" id="eqBars"><i></i><i></i><i></i><i></i></span>
-              <span>Music: <b id="musicLbl">OFF</b></span>
-            </button>
-            <button id="lightBtn" class="light-switch-btn" data-cmd="lights" type="button" title="Headlights">
-              <img src="light-off.png" alt="Light" id="lightImg" class="light-img" draggable="false">
-              <span id="lightLbl" class="light-cap">OFF</span>
-            </button>
-          </div>
+        <div class="media-transport">
+          <button class="deck-btn" data-cmd="musicPrev" type="button" title="Previous">⏮ Prev</button>
+          <button class="deck-btn" data-cmd="musicNext" type="button" title="Next">Next ⏭</button>
+          <button class="deck-btn" data-cmd="volDown" type="button" title="Volume Down">− Vol</button>
+          <button class="deck-btn" data-cmd="volUp" type="button" title="Volume Up">+ Vol</button>
+        </div>
 
-          <div class="media-transport">
-            <button class="deck-btn" data-cmd="musicPrev" type="button" title="Previous">⏮ Prev</button>
-            <button class="deck-btn" data-cmd="musicNext" type="button" title="Next">Next ⏭</button>
-            <button class="deck-btn" data-cmd="volDown" type="button" title="Volume Down">− Vol</button>
-            <button class="deck-btn" data-cmd="volUp" type="button" title="Volume Up">+ Vol</button>
-          </div>
-
-          <div class="util-row">
-            <button class="util-btn" id="parkBtn" data-cmd="park" type="button">P · <b id="parkLbl">OFF</b></button>
-            <button class="util-btn" id="swingBtn" data-cmd="swing" type="button">Swing</button>
-            <button class="util-btn horn-btn" data-cmd="horn" type="button">Horn</button>
-          </div>
+        <div class="util-row">
+          <button class="util-btn" id="parkBtn" data-cmd="park" type="button">P · <b id="parkLbl">OFF</b></button>
+          <button class="util-btn" id="swingBtn" data-cmd="swing" type="button">Swing</button>
+          <button class="util-btn horn-btn" data-cmd="horn" type="button">Horn</button>
         </div>
       </div>
 

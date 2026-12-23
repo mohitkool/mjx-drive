@@ -172,11 +172,15 @@ function syncDriveLoop() {
   }
 
   if (!state.timer) {
-    // Re-send active speed mode before starting drive stream so car stays synced.
+    // Space speed mode sync before drive frame so Chrome Web Bluetooth never collides.
     if (state.throttle !== 0) {
       tx(COMMANDS[speedCmdKey()], speedCmdKey());
+      setTimeout(() => {
+        if (state.timer) tx(COMMANDS[currentDriveKey()]);
+      }, 65);
+    } else {
+      tx(COMMANDS[key]);
     }
-    tx(COMMANDS[key]);
     state.timer = setInterval(() => tx(COMMANDS[currentDriveKey()]), 100);
     return;
   }
